@@ -1,4 +1,9 @@
 import os
+import re
+import secrets
+import smtplib
+import time
+from email.message import EmailMessage
 from functools import wraps
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -8,6 +13,9 @@ pages_bp = Blueprint("pages", __name__)
 
 PRIVILEGED_ROLES = {"owner", "kepala_admin"}
 VALID_ROLES = {"kasir", "lapangan", "dapur", "kepala_admin", "owner"}
+REGISTERABLE_ROLES = {"kasir", "lapangan", "dapur"}
+GMAIL_PATTERN = re.compile(r"^[a-z0-9._%+-]+@gmail\.com$")
+
 _SYSTEM_TABLES_READY = False
 
 ROLE_REDIRECT = {
@@ -18,10 +26,83 @@ ROLE_REDIRECT = {
     "dapur": "/dapur",
 }
 
+DEFAULT_STORE_SETTINGS = {
+    "store_name": "MEJAPASS Kedai Utama",
+    "qris_label": "QRIS MEJAPASS OFFICIAL",
+    "receipt_note": "Terima kasih telah berkunjung ke MEJAPASS!",
+}
 
-def _get_owner_emails():
-    raw = os.environ.get("OWNER_EMAILS", "aditiyaravi@gmail.com")
-    return {e.strip().lower() for e in raw.split(",") if e.strip()}
+
+def normalize_gmail(raw_email: str) -> str:
+    cleaned = (raw_email or "").strip().lower()
+    if not GMAIL_PATTERN.match(cleaned):
+        return ""
+    return cleaned
+
+
+def _normalize_role(raw_role: str, fallback: str = "kasir") -> str:
+    val = (raw_role or "").strip().lower()
+    return val if val in ROLE_REDIRECT else fallback
+
+
+def _get_owner_emails() -> set[str]:
+    raw = os.environ.get("OWNER_EMAILS", "")
+    owners = set()
+    for part in raw.split(","):
+        valid = normalize_gmail(part)
+        if valid:
+            owners.add(valid)
+    return owners
+
+
+def _get_reg_token() -> str:
+    return (os.environ.get("ADMIN_REG_TOKEN") or "").strip()
+
+
+import json
+import urllib.request
+import urllib.error
+
+
+def _send_staff_otp_email(to_email: str, otp_code: str, store_name: str = "MEJAPASS") -> tuple[bool, str]:
+    api_key = (os.environ.get("BREVO_API_KEY") or "").strip()
+    sender_email = (os.environ.get("SMTP_USER") or "").strip()
+
+    if not api_key or not sender_email:
+        return False, "BREVO_API_KEY dan SMTP_USER belum diisi di environment."
+
+    payload = {
+        "sender": {"name": store_name, "email": sender_email},
+        "to": [{"email": to_email}],
+        "subject": f"Kode OTP Reset Kata Sandi {store_name}: {otp_code}",
+        "textContent": (
+            f"Halo,\n\n"
+            f"Kode OTP untuk mengatur ulang kata sandi akun staf {store_name} Anda adalah: {otp_code}\n"
+            f"Kode ini berlaku selama 5 menit. Jangan bagikan kode ini kepada siapa pun."
+        ),
+    }
+
+    req = urllib.request.Request(
+        "https://api.brevo.com/v3/smtp/email",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "accept": "application/json",
+            "api-key": api_key,
+            "content-type": "application/json",
+        },
+        method="POST",
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            if 200 <= resp.status < 300:
+                return True, ""
+            return False, f"Gagal mengirim OTP (status HTTP {resp.status})."
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="ignore")
+        return False, f"Gagal API Email ({exc.code}): {detail}"
+    except Exception as exc:
+        return False, f"Gagal mengirim email OTP: {exc}"
 
 
 def _ensure_system_tables(db):
@@ -53,26 +134,44 @@ def _ensure_system_tables(db):
 
 
 def _load_store_settings(db) -> dict:
-    defaults = {
-        "store_name": "MEJAPASS Kedai Utama",
-        "qris_label": "QRIS MEJAPASS OFFICIAL",
-        "receipt_note": "Terima kasih telah berkunjung ke MEJAPASS!",
-    }
+    settings = dict(DEFAULT_STORE_SETTINGS)
     rows = db.query("SELECT setting_key, setting_value FROM store_settings")
     for row in rows:
         key = row.get("setting_key")
-        if key in defaults and row.get("setting_value") is not None:
-            defaults[key] = row["setting_value"]
-    return defaults
+        if key in settings and row.get("setting_value") is not None:
+            settings[key] = row["setting_value"]
+    return settings
+
+
+def _resolve_effective_role(email: str, db_role: str) -> str:
+    role = (db_role or "kasir").strip().lower()
+    if role not in VALID_ROLES:
+        role = "kasir"
+    if email in _get_owner_emails() and role not in PRIVILEGED_ROLES:
+        return "owner"
+    return role
+
+
+def _build_session_staff(admin_row: dict, effective_role: str) -> dict:
+    email = admin_row["email"]
+    return {
+        "id": admin_row["id"],
+        "email": email,
+        "display_name": (admin_row.get("display_name") or email.split("@")[0]).strip(),
+        "role": effective_role,
+        "can_manage_settings": effective_role in PRIVILEGED_ROLES,
+    }
 
 
 def login_required(allowed_roles=None):
+    allowed_set = {r.strip().lower() for r in allowed_roles} if allowed_roles else None
+
     def decorator(f):
         @wraps(f)
         def wrapper(*args, **kwargs):
             staff = session.get("staff")
-            if not staff:
-                role_hint = allowed_roles[0] if allowed_roles else "kasir"
+            if not staff or not staff.get("id"):
+                role_hint = next(iter(allowed_set)) if allowed_set else "kasir"
                 return redirect(url_for("pages.admin_login_page", role=role_hint))
 
             db = get_db()
@@ -91,21 +190,18 @@ def login_required(allowed_roles=None):
                 return redirect(url_for("pages.admin_login_page"))
 
             fresh = rows[0]
-            effective_role = (fresh.get("role") or "kasir").strip().lower()
-            if fresh["email"].lower() in _get_owner_emails() and effective_role not in PRIVILEGED_ROLES:
-                effective_role = "owner"
+            effective_role = _resolve_effective_role(fresh["email"], fresh.get("role") or "kasir")
+            updated_staff = _build_session_staff(fresh, effective_role)
+            session["staff"] = updated_staff
 
-            staff["email"] = fresh["email"]
-            staff["display_name"] = fresh.get("display_name") or fresh["email"].split("@")[0]
-            staff["role"] = effective_role
-            staff["can_manage_settings"] = effective_role in PRIVILEGED_ROLES
-            session["staff"] = staff
-
-            if allowed_roles and effective_role not in allowed_roles:
+            if allowed_set and effective_role not in allowed_set:
                 flash("Anda tidak memiliki akses ke halaman tersebut.", "error")
                 return redirect(ROLE_REDIRECT.get(effective_role, "/admin/login"))
+
             return f(*args, **kwargs)
+
         return wrapper
+
     return decorator
 
 
@@ -116,25 +212,34 @@ def home_page():
 
 @pages_bp.route("/meja/<int:table_no>")
 def meja_page(table_no):
-    return render_template("meja.html", table_no=table_no)
+    safe_table = table_no if table_no > 0 else 1
+    return render_template("meja.html", table_no=safe_table)
 
 
 @pages_bp.route("/admin/login", methods=["GET", "POST"])
 def admin_login_page():
-    requested_role = (request.values.get("role") or "kasir").strip().lower()
-    if requested_role not in ROLE_REDIRECT:
-        requested_role = "kasir"
+    requested_role = _normalize_role(request.values.get("role"), fallback="kasir")
 
     if request.method == "GET":
         return render_template("admin_login.html", role=requested_role, mode="login")
 
-    email = (request.form.get("email") or "").strip().lower()
+    raw_email = (request.form.get("email") or "").strip().lower()
+    email = normalize_gmail(raw_email)
     password = request.form.get("password") or ""
 
-    if not email.endswith("@gmail.com"):
+    if not email:
         return render_template(
             "admin_login.html",
-            error="Email staf wajib menggunakan @gmail.com.",
+            error="Email staf wajib menggunakan format @gmail.com yang valid.",
+            email=raw_email,
+            role=requested_role,
+            mode="login",
+        )
+
+    if not password:
+        return render_template(
+            "admin_login.html",
+            error="Password wajib diisi.",
             email=email,
             role=requested_role,
             mode="login",
@@ -153,7 +258,7 @@ def admin_login_page():
     if not rows:
         return render_template(
             "admin_login.html",
-            error="Email staf belum terdaftar. Silakan Buat Akun Staf terlebih dahulu.",
+            error="Email staf belum terdaftar. Silakan buat akun staf terlebih dahulu.",
             email=email,
             role=requested_role,
             mode="login",
@@ -169,48 +274,41 @@ def admin_login_page():
             mode="login",
         )
 
-    effective_role = (admin.get("role") or "kasir").strip().lower()
-    if email in _get_owner_emails() and effective_role not in PRIVILEGED_ROLES:
-        effective_role = "owner"
+    effective_role = _resolve_effective_role(email, admin.get("role") or "kasir")
 
     if effective_role not in PRIVILEGED_ROLES and effective_role != requested_role:
         return render_template(
             "admin_login.html",
-            error=f"Email ini terdaftar sebagai {effective_role.upper()}, bukan {requested_role.upper()}.",
+            error=f"Akun ini terdaftar sebagai {effective_role.upper()}, bukan {requested_role.upper()}.",
             email=email,
             role=requested_role,
             mode="login",
         )
 
-    session["staff"] = {
-        "id": admin["id"],
-        "email": admin["email"],
-        "display_name": admin.get("display_name") or admin["email"].split("@")[0],
-        "role": effective_role,
-        "can_manage_settings": effective_role in PRIVILEGED_ROLES,
-    }
+    session["staff"] = _build_session_staff(admin, effective_role)
 
-    if effective_role in PRIVILEGED_ROLES and requested_role in ROLE_REDIRECT:
-        return redirect(ROLE_REDIRECT[requested_role])
+    if effective_role in PRIVILEGED_ROLES:
+        return redirect(ROLE_REDIRECT.get(requested_role, "/admin"))
     return redirect(ROLE_REDIRECT.get(effective_role, "/admin"))
 
 
 @pages_bp.route("/admin/register", methods=["POST"])
 def admin_register_page():
     requested_role = (request.form.get("role") or "kasir").strip().lower()
-    if requested_role not in {"kasir", "lapangan", "dapur"}:
+    if requested_role not in REGISTERABLE_ROLES:
         requested_role = "kasir"
 
-    email = (request.form.get("email") or "").strip().lower()
+    raw_email = (request.form.get("email") or "").strip().lower()
+    email = normalize_gmail(raw_email)
     password = request.form.get("password") or ""
     reg_token = (request.form.get("reg_token") or "").strip()
-    expected_token = (os.environ.get("ADMIN_REG_TOKEN") or "MEJAPASS-2026").strip()
+    expected_token = _get_reg_token()
 
-    if not email.endswith("@gmail.com"):
+    if not email:
         return render_template(
             "admin_login.html",
-            error="Registrasi ditolak: Email staf wajib menggunakan @gmail.com.",
-            email=email,
+            error="Registrasi ditolak: Email staf wajib menggunakan @gmail.com yang valid.",
+            email=raw_email,
             role=requested_role,
             mode="register",
         )
@@ -224,10 +322,10 @@ def admin_register_page():
             mode="register",
         )
 
-    if reg_token != expected_token:
+    if not expected_token or reg_token != expected_token:
         return render_template(
             "admin_login.html",
-            error="Token Rahasia Kedai tidak valid.",
+            error="Token rahasia kedai tidak valid.",
             email=email,
             role=requested_role,
             mode="register",
@@ -242,7 +340,7 @@ def admin_register_page():
         if existing:
             return render_template(
                 "admin_login.html",
-                error="Email ini sudah terdaftar. Silakan langsung Masuk Akun.",
+                error="Email ini sudah terdaftar. Silakan masuk akun.",
                 email=email,
                 role=requested_role,
                 mode="login",
@@ -261,14 +359,142 @@ def admin_register_page():
     finally:
         db.close()
 
-    session["staff"] = {
-        "id": created["id"],
-        "email": created["email"],
-        "display_name": created["display_name"],
-        "role": created["role"],
-        "can_manage_settings": created["role"] in PRIVILEGED_ROLES,
-    }
+    session["staff"] = _build_session_staff(created, role)
     return redirect(ROLE_REDIRECT.get(requested_role, ROLE_REDIRECT.get(role, "/admin")))
+
+
+@pages_bp.route("/admin/forgot-password", methods=["GET", "POST"])
+def admin_forgot_password():
+    requested_role = _normalize_role(request.values.get("role"), fallback="kasir")
+
+    if request.method == "GET":
+        return render_template("admin_login.html", role=requested_role, mode="forgot")
+
+    raw_email = (request.form.get("email") or "").strip().lower()
+    email = normalize_gmail(raw_email)
+    if not email:
+        return render_template(
+            "admin_login.html",
+            error="Gunakan alamat @gmail.com yang valid dan terdaftar.",
+            email=raw_email,
+            role=requested_role,
+            mode="forgot",
+        )
+
+    db = get_db()
+    try:
+        _ensure_system_tables(db)
+        rows = db.query("SELECT id, email FROM admins WHERE email = ? LIMIT 1", (email,))
+        store_name = _load_store_settings(db).get("store_name", "MEJAPASS")
+    finally:
+        db.close()
+
+    if not rows:
+        return render_template(
+            "admin_login.html",
+            error="Email staf tidak ditemukan di database.",
+            email=email,
+            role=requested_role,
+            mode="forgot",
+        )
+
+    otp_code = f"{secrets.randbelow(1_000_000):06d}"
+    session["reset_staff_pwd"] = {
+        "email": email,
+        "role": requested_role,
+        "otp": otp_code,
+        "expires_at": time.time() + 300,
+        "attempts": 0,
+    }
+
+    ok, err_msg = _send_staff_otp_email(email, otp_code, store_name=store_name)
+    if not ok:
+        session.pop("reset_staff_pwd", None)
+        return render_template(
+            "admin_login.html",
+            error=err_msg,
+            email=email,
+            role=requested_role,
+            mode="forgot",
+        )
+
+    flash("Kode OTP 6 digit telah dikirim ke Gmail Anda.", "success")
+    return render_template("admin_login.html", email=email, role=requested_role, mode="reset")
+
+
+@pages_bp.route("/admin/reset-password", methods=["POST"])
+def admin_reset_password():
+    payload = session.get("reset_staff_pwd")
+    requested_role = _normalize_role(
+        request.form.get("role") or (payload or {}).get("role"),
+        fallback="kasir",
+    )
+    otp_input = (request.form.get("otp") or "").strip()
+    new_password = request.form.get("new_password") or ""
+
+    if not payload:
+        return render_template(
+            "admin_login.html",
+            error="Sesi reset kata sandi tidak ditemukan atau sudah berakhir. Minta kode OTP baru.",
+            role=requested_role,
+            mode="forgot",
+        )
+
+    email = payload["email"]
+
+    if time.time() > payload["expires_at"]:
+        session.pop("reset_staff_pwd", None)
+        return render_template(
+            "admin_login.html",
+            error="Kode OTP sudah kedaluwarsa (lebih dari 5 menit). Silakan minta kode baru.",
+            email=email,
+            role=requested_role,
+            mode="forgot",
+        )
+
+    if payload["attempts"] >= 5:
+        session.pop("reset_staff_pwd", None)
+        return render_template(
+            "admin_login.html",
+            error="Terlalu banyak percobaan salah. Silakan minta kode OTP baru.",
+            email=email,
+            role=requested_role,
+            mode="forgot",
+        )
+
+    if otp_input != payload["otp"]:
+        payload["attempts"] += 1
+        session["reset_staff_pwd"] = payload
+        return render_template(
+            "admin_login.html",
+            error=f"Kode OTP tidak cocok (sisa percobaan: {5 - payload['attempts']}).",
+            email=email,
+            role=requested_role,
+            mode="reset",
+        )
+
+    if len(new_password) < 6:
+        return render_template(
+            "admin_login.html",
+            error="Password baru minimal 6 karakter.",
+            email=email,
+            role=requested_role,
+            mode="reset",
+        )
+
+    db = get_db()
+    try:
+        _ensure_system_tables(db)
+        db.execute(
+            "UPDATE admins SET password_hash = ? WHERE email = ?",
+            (generate_password_hash(new_password), email),
+        )
+    finally:
+        db.close()
+
+    session.pop("reset_staff_pwd", None)
+    flash("Kata sandi berhasil diperbarui. Silakan masuk dengan kata sandi baru.", "success")
+    return redirect(url_for("pages.admin_login_page", role=requested_role))
 
 
 @pages_bp.route("/admin/logout")
@@ -287,6 +513,8 @@ def dashboard_kasir():
 @login_required(["kepala_admin", "owner"])
 def admin_pengaturan_page():
     current_staff = session["staff"]
+    current_role = (current_staff.get("role") or "").strip().lower()
+
     db = get_db()
     try:
         _ensure_system_tables(db)
@@ -295,9 +523,9 @@ def admin_pengaturan_page():
             action = (request.form.get("action") or "").strip()
 
             if action == "save_store_settings":
-                store_name = (request.form.get("store_name") or "").strip() or "MEJAPASS Kedai Utama"
-                qris_label = (request.form.get("qris_label") or "").strip() or "QRIS MEJAPASS OFFICIAL"
-                receipt_note = (request.form.get("receipt_note") or "").strip() or "Terima kasih telah berkunjung ke MEJAPASS!"
+                store_name = (request.form.get("store_name") or "").strip() or DEFAULT_STORE_SETTINGS["store_name"]
+                qris_label = (request.form.get("qris_label") or "").strip() or DEFAULT_STORE_SETTINGS["qris_label"]
+                receipt_note = (request.form.get("receipt_note") or "").strip() or DEFAULT_STORE_SETTINGS["receipt_note"]
 
                 for key, val in [
                     ("store_name", store_name),
@@ -325,7 +553,7 @@ def admin_pengaturan_page():
                 new_role = (request.form.get("new_role") or "").strip().lower()
                 if target_id <= 0 or new_role not in VALID_ROLES:
                     flash("Data akun atau role tidak valid.", "error")
-                elif new_role == "owner" and current_staff.get("role") != "owner":
+                elif new_role == "owner" and current_role != "owner":
                     flash("Hanya Owner yang dapat menetapkan jabatan Owner.", "error")
                 else:
                     db.execute("UPDATE admins SET role = ? WHERE id = ?", (new_role, target_id))
@@ -339,19 +567,18 @@ def admin_pengaturan_page():
 
                 if target_id <= 0:
                     flash("ID akun staf tidak valid.", "error")
-                elif target_id == int(current_staff.get("id")):
+                elif target_id == int(current_staff.get("id") or 0):
                     flash("Tidak dapat menghapus akun Anda sendiri.", "error")
                 else:
                     db.execute("DELETE FROM admins WHERE id = ?", (target_id,))
                     flash("Akun staf berhasil dihapus.", "success")
 
             elif action == "delete_order":
-                if (current_staff.get("role") or "").strip().lower() != "owner":
+                if current_role != "owner":
                     flash("Hanya Owner yang dapat menghapus nota secara permanen dari database.", "error")
                 else:
-                    raw_order_id = (request.form.get("order_id") or "").strip()
                     try:
-                        order_id = int(raw_order_id)
+                        order_id = int((request.form.get("order_id") or "").strip())
                     except ValueError:
                         order_id = 0
 
@@ -384,11 +611,16 @@ def admin_pengaturan_page():
 
                             flash(f"Nota {inv_code} berhasil dihapus permanen dari database.", "success")
 
+            else:
+                flash("Aksi tidak dikenali.", "error")
+
+            return redirect(url_for("pages.admin_pengaturan_page"))
+
         staff_list = db.query(
             "SELECT id, email, display_name, role, created_at FROM admins ORDER BY id ASC"
         )
         orders_list = []
-        if session["staff"].get("role") == "owner":
+        if current_role == "owner":
             orders_list = db.query(
                 """
                 SELECT id, invoice_code, table_number, customer_name, payment_method,
@@ -402,14 +634,13 @@ def admin_pengaturan_page():
     finally:
         db.close()
 
-    current_token = (os.environ.get("ADMIN_REG_TOKEN") or "MEJAPASS-2026").strip()
     return render_template(
         "admin_pengaturan.html",
-        staff=session["staff"],
+        staff=current_staff,
         staff_list=staff_list,
         orders_list=orders_list,
         settings=store_settings,
-        current_token=current_token,
+        current_token=_get_reg_token(),
     )
 
 

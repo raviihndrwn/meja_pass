@@ -706,10 +706,15 @@
   </div>
 
   <!-- TOAST NOTIFIKASI -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-50 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none space-y-2"></div>
+<div id="toast-container" class="fixed bottom-5 right-5 z-50 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none space-y-2"></div>
 </div>
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/admin_kasir.js') }}"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script src="{{ url_for('static', filename='js/kasir/core.js') }}"></script>
+<script src="{{ url_for('static', filename='js/kasir/orders_scan.js') }}"></script>
+<script src="{{ url_for('static', filename='js/kasir/menus_tables_parkiran.js') }}"></script>
 {% endblock %}
+
+
