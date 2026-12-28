@@ -2,44 +2,7 @@
 {% block title %}MEJAPASS — Katalog & Pemesanan Meja {{ "%02d"|format(table_no) }}{% endblock %}
 
 {% block content %}
-<style>
-  .font-tiro-brand {
-    font-family: "Tiro Gurmukhi", serif;
-  }
-  .menu-card-btn {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    height: 100%;
-    background-color: #ffffff;
-  }
-  .menu-media-box {
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    max-height: 11rem;
-    background-color: #ffffff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.5rem;
-    overflow: hidden;
-    border-bottom: 1px solid #f1f5f9;
-  }
-  .menu-media-img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    background-color: #ffffff;
-  }
-  .no-scrollbar::-webkit-scrollbar {
-    display: none;
-  }
-  .no-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/meja.css') }}" />
 
 <div id="meja-app" data-table-no="{{ table_no }}" class="mejapass-shell min-h-screen bg-white flex flex-col justify-between relative overflow-x-hidden">
   <!-- HEADER UTAMA -->
@@ -58,7 +21,6 @@
       </span>
     </div>
 
-    <!-- LINK STAF TERSEMBUNYI (EASTER EGG) + IKON KERANJANG -->
     <div class="flex items-center gap-2 sm:gap-2.5 sm:order-3">
       <div id="staff-quick-links" class="hidden items-center gap-2 text-xs font-extrabold">
         <a href="/admin/login" class="px-3 py-2 rounded-xl bg-[#820000] hover:bg-[#E60000] text-white shadow-sm transition whitespace-nowrap">
@@ -66,7 +28,6 @@
         </a>
       </div>
 
-      <!-- TOMBOL IKON KERANJANG -->
       <button id="btn-open-drawer" type="button"
         class="relative inline-flex items-center gap-1.5 sm:gap-2.5 px-3 sm:px-4 py-2 rounded-2xl bg-[#E60000] hover:bg-[#820000] text-white font-black text-xs lg:text-sm shadow-sm transition shrink-0">
         <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
@@ -77,7 +38,6 @@
       </button>
     </div>
 
-    <!-- PENCARIAN MENU -->
     <div class="w-full sm:flex-1 sm:max-w-xl sm:order-2">
       <div class="relative">
         <input id="search-menu" type="text" placeholder="Mencari makanan, minuman, atau cemilan..."
@@ -103,7 +63,7 @@
 
   <!-- KATALOG FULL WIDTH -->
   <main class="flex-1 px-3.5 sm:px-6 lg:px-10 py-4 sm:py-5 flex flex-col gap-3.5 sm:gap-4 z-10">
-    <!-- BAR TES LINK GOOGLE DRIVE CEPAT -->
+    <!-- BAR TES LINK GOOGLE DRIVE -->
     <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 sm:px-4 sm:py-3 flex flex-col md:flex-row items-stretch md:items-center gap-2.5 sm:gap-3">
       <div class="text-xs font-extrabold text-slate-700 shrink-0">
         Tes Link Foto Google Drive:
@@ -119,13 +79,12 @@
       </button>
     </div>
 
-    <!-- GRID MENU PENUH (HINGGA 6 KOLOM DI 1920x1080) -->
     <div id="menu-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-6 gap-2.5 sm:gap-4 items-stretch content-start">
       <!-- Dirender oleh JS -->
     </div>
   </main>
 
-  <!-- WAVE MERAH BAWAH -->
+  <!-- FOOTER -->
   <footer class="w-full min-h-12 py-2.5 bg-[#E60000] mt-4 flex flex-col sm:flex-row items-center justify-between gap-1 px-3.5 sm:px-6 lg:px-10 text-white text-[11px] sm:text-xs font-extrabold text-center sm:text-left">
     <span>
       <span class="font-tiro-brand text-xs sm:text-sm tracking-wide">MEJA<span class="text-slate-950">PASS</span></span>
@@ -134,10 +93,10 @@
     <span id="footer-cart-summary" class="whitespace-nowrap">Keranjang: 0 item • Rp 0</span>
   </footer>
 
-  <!-- DRAWER KERANJANG -->
+  <!-- DRAWER KERANJANG (MOBILE-FRIENDLY) -->
   <div id="cart-drawer-backdrop" class="hidden fixed inset-0 z-40 bg-black/50 flex justify-end">
-    <aside id="cart-drawer" class="w-full max-w-lg bg-white h-full shadow-2xl flex flex-col justify-between overflow-y-auto p-4 sm:p-6 gap-4">
-      <div class="space-y-4">
+    <aside id="cart-drawer" class="w-full max-w-lg bg-white h-full shadow-2xl flex flex-col overflow-y-auto">
+      <div class="flex-1 p-4 sm:p-6 space-y-4">
         <div class="flex items-center justify-between border-b border-slate-200 pb-3">
           <div>
             <h2 class="text-base sm:text-lg font-black text-slate-900">Ringkasan Pesanan</h2>
@@ -167,7 +126,7 @@
           </div>
         </div>
 
-        <!-- PILIHAN SINGLE BILL VS SPLIT BILL -->
+        <!-- MODE TAGIHAN -->
         <div>
           <label class="block text-[11px] font-extrabold text-slate-600 mb-1.5">Mode Tagihan</label>
           <div class="grid grid-cols-2 gap-2">
@@ -183,7 +142,7 @@
         </div>
 
         <!-- DAFTAR ITEM KERANJANG -->
-        <div id="cart-list" class="space-y-2.5 max-h-[280px] overflow-y-auto pr-1">
+        <div id="cart-list" class="space-y-2.5 max-h-[260px] overflow-y-auto pr-1">
           <div class="text-center py-8 text-xs font-bold text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
             Klik kartu menu di katalog untuk menambahkan pesanan.
           </div>
@@ -202,7 +161,7 @@
             <button type="button" data-pay="qris"
               class="pay-btn py-2.5 px-3 rounded-xl border-2 border-emerald-600 bg-emerald-600 text-white text-xs font-extrabold text-left">
               <div>QRIS (Utama)</div>
-              <div class="text-[10px] font-normal opacity-90">Simulasi barcode &amp; bayar mandiri</div>
+              <div class="text-[10px] font-normal opacity-90">QR kotak siap scan &amp; bayar</div>
             </button>
             <button type="button" data-pay="kasir"
               class="pay-btn py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-700 text-xs font-extrabold text-left">
@@ -212,41 +171,26 @@
           </div>
         </div>
 
-        <!-- SIMULASI BARCODE / QRIS & NOTA TRANSAKSI -->
-        <div id="receipt-card" class="hidden bg-slate-900 text-white rounded-2xl p-4 space-y-3 border border-slate-700">
-          <div class="flex items-center justify-between">
-            <span id="rec-status" class="text-[11px] font-black px-2.5 py-1 rounded-full bg-emerald-500 text-slate-950">LUNAS</span>
-            <span id="rec-invoice" class="text-xs font-bold text-slate-300">INV-0000</span>
-          </div>
-
-          <div class="bg-white text-slate-900 rounded-xl p-3 text-center space-y-1.5">
-            <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500" id="rec-barcode-label">
-              Simulasi Barcode QRIS MEJAPASS
-            </div>
-            <div id="barcode-bars" class="h-12 flex items-stretch justify-center gap-[2px] px-2"></div>
-            <div id="rec-barcode" class="text-sm font-black tracking-widest">MP-0000</div>
-          </div>
-
-          <div id="rec-detail" class="text-xs text-slate-200 space-y-1"></div>
-        </div>
+        <!-- NOTA QR CODE -->
+        <div id="receipt-card" class="hidden bg-slate-900 text-white rounded-2xl p-4 space-y-3 border border-slate-700"></div>
       </div>
 
-      <!-- FOOTER DRAWER: TOTAL & TOMBOL KIRIM -->
-      <div class="border-t border-slate-200 pt-3 space-y-3 bg-white">
+      <!-- FOOTER DRAWER STICKY UNTUK MOBILE -->
+      <div class="sticky bottom-0 z-10 border-t border-slate-200 p-4 sm:px-6 sm:py-4 space-y-3 bg-white shadow-[0_-4px_12px_rgba(0,0,0,0.04)]">
         <div class="flex items-center justify-between">
           <span class="text-xs font-extrabold text-slate-500 uppercase">Total Tagihan</span>
-          <span id="cart-total" class="text-2xl font-black text-[#E60000]">Rp 0</span>
+          <span id="cart-total" class="text-xl sm:text-2xl font-black text-[#E60000]">Rp 0</span>
         </div>
         <button id="btn-open-confirm" type="button"
           class="w-full py-3.5 rounded-2xl bg-[#E60000] hover:bg-[#820000] text-white font-black text-sm shadow-md transition">
-          Konfirmasi &amp; Generate Barcode Pembayaran
+          Konfirmasi &amp; Generate QR Pembayaran
         </button>
       </div>
     </aside>
   </div>
 </div>
 
-<!-- MODAL KONFIRMASI KRUSIAL -->
+<!-- MODAL KONFIRMASI -->
 <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
   <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
     <h3 id="modal-title" class="text-lg font-black text-slate-900">Konfirmasi Pesanan</h3>
@@ -265,483 +209,6 @@
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/drive_link.js') }}"></script>
-<script>
-  const mejaEl = document.getElementById("meja-app");
-  const TABLE_NO = Number(mejaEl?.dataset.tableNo || 1);
-
-  let allMenus = [];
-  let activeCategory = 'Semua';
-  let cart = [];
-  let billMode = 'single';
-  let paymentMethod = 'qris';
-  let pendingModalAction = null;
-  let secretClicks = 0;
-  let secretTimer = null;
-  let keyBuffer = "";
-
-  function formatRp(num) {
-    return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
-  }
-
-  function escapeAttr(str) {
-    return String(str ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/"/g, "&quot;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
-  }
-
-  function dedupeMenus(rawMenus) {
-    const list = Array.isArray(rawMenus) ? rawMenus : [];
-    const seenIds = new Set();
-    const seenSignatures = new Set();
-
-    return list.filter((m) => {
-      const menuId = Number(m?.id);
-      const signature = [
-        String(m?.name || "").trim().toLowerCase(),
-        String(m?.category || "").trim().toLowerCase(),
-        Number(m?.price || 0),
-      ].join("|");
-
-      if (Number.isFinite(menuId) && seenIds.has(menuId)) return false;
-      if (seenSignatures.has(signature)) return false;
-
-      if (Number.isFinite(menuId)) seenIds.add(menuId);
-      seenSignatures.add(signature);
-      return true;
-    });
-  }
-
-  function normalizeToDirectImageUrl(rawUrl) {
-    const raw = String(rawUrl || "").trim();
-    if (!raw || raw.startsWith("TEMPEL_LINK_DRIVE_")) return "";
-
-    if (typeof resolveDriveImageUrl === "function") {
-      const resolved = String(resolveDriveImageUrl(raw) || "").trim();
-      if (resolved && !resolved.startsWith("TEMPEL_LINK_DRIVE_")) {
-        const mResolved =
-          resolved.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) ||
-          resolved.match(/[?&]id=([a-zA-Z0-9_-]+)/) ||
-          resolved.match(/\/d\/([a-zA-Z0-9_-]+)/);
-        if (mResolved) {
-          return `https://lh3.googleusercontent.com/d/${mResolved[1]}=w800`;
-        }
-        return resolved;
-      }
-    }
-
-    const driveMatch =
-      raw.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) ||
-      raw.match(/[?&]id=([a-zA-Z0-9_-]+)/) ||
-      raw.match(/\/d\/([a-zA-Z0-9_-]+)/);
-    if (driveMatch && raw.includes("drive.google.com")) {
-      return `https://lh3.googleusercontent.com/d/${driveMatch[1]}=w800`;
-    }
-
-    return raw;
-  }
-
-  function unlockStaffBar() {
-    const bar = document.getElementById("staff-quick-links");
-    if (!bar) return;
-    bar.classList.remove("hidden");
-    bar.classList.add("flex");
-  }
-
-  function renderBarcodeVisual(codeText) {
-    const barsEl = document.getElementById('barcode-bars');
-    if (!barsEl) return;
-    const seedStr = String(codeText || 'MEJAPASS');
-    let barsHtml = '';
-    for (let i = 0; i < 42; i++) {
-      const codeChar = seedStr.charCodeAt(i % seedStr.length) + i * 7;
-      const isThick = codeChar % 3 === 0;
-      const isGap = codeChar % 5 === 0;
-      const widthPx = isThick ? 4 : 2;
-      const bgClass = isGap ? 'bg-transparent' : 'bg-slate-950';
-      barsHtml += `<span class="${bgClass} inline-block h-full" style="width:${widthPx}px"></span>`;
-    }
-    barsEl.innerHTML = barsHtml;
-  }
-
-  function setDrawerOpen(open) {
-    const backdrop = document.getElementById('cart-drawer-backdrop');
-    if (open) {
-      backdrop.classList.remove('hidden');
-    } else {
-      backdrop.classList.add('hidden');
-    }
-  }
-
-  async function loadMenus() {
-    try {
-      const res = await fetch('/api/menus');
-      if (!res.ok) throw new Error('Gagal mengambil data menu dari server');
-      const data = await res.json();
-
-      allMenus = dedupeMenus(data.menus);
-
-      const sel = document.getElementById('test-menu-select');
-      if (sel) {
-        sel.innerHTML = allMenus
-          .map(m => `<option value="${m.id}">#${m.id} • ${escapeAttr(m.name)} (${escapeAttr(m.category)})</option>`)
-          .join('');
-      }
-
-      renderMenus();
-    } catch (err) {
-      console.error(err);
-      const grid = document.getElementById('menu-grid');
-      if (grid) {
-        grid.innerHTML = `<div class="col-span-full text-center py-12 text-sm font-bold text-red-600 bg-red-50 rounded-2xl">Gagal memuat menu dari database.</div>`;
-      }
-    }
-  }
-
-  function applyCatalogImageTransparency() {
-    if (typeof applyTransparentBorderToImg !== "function") return;
-    document.querySelectorAll("#menu-grid img[data-raw-url]").forEach((imgEl) => {
-      const rawUrl = imgEl.getAttribute("data-raw-url") || "";
-      if (rawUrl) {
-        applyTransparentBorderToImg(imgEl, rawUrl, 22);
-      }
-    });
-  }
-
-  function renderMenus() {
-    const q = (document.getElementById('search-menu')?.value || '').trim().toLowerCase();
-    const filtered = allMenus.filter(m => {
-      const itemCat = (m.category || '').toLowerCase();
-      const matchCat =
-        activeCategory === 'Semua' ||
-        itemCat === activeCategory.toLowerCase() ||
-        (activeCategory.toLowerCase() === 'cemilan' && itemCat === 'snack');
-      const matchQ = !q || (m.name || '').toLowerCase().includes(q);
-      return matchCat && matchQ;
-    });
-
-    const grid = document.getElementById('menu-grid');
-    if (!grid) return;
-
-    if (!filtered.length) {
-      grid.innerHTML = `<div class="col-span-full text-center py-12 text-sm font-bold text-slate-400 bg-slate-50 rounded-2xl">Menu tidak ditemukan.</div>`;
-      return;
-    }
-
-    grid.innerHTML = filtered.map(m => {
-      const available = Number(m.is_available) === 1;
-      const imgUrl = normalizeToDirectImageUrl(m.image_url);
-      const safeName = escapeAttr(m.name);
-      const safeCat = escapeAttr(m.category);
-      const safeUrl = escapeAttr(imgUrl);
-
-      const mediaHtml = imgUrl
-        ? `<div class="menu-media-box">
-             <img src="${safeUrl}" data-raw-url="${safeUrl}" alt="${safeName}" loading="lazy" decoding="async"
-               onerror="this.onerror=null;this.closest('div').outerHTML='<div class=\\'menu-media-box flex-col text-center\\'><span class=\\'text-[11px] font-bold text-slate-400\\'>${safeCat}</span><span class=\\'text-xs font-extrabold text-slate-600 mt-1\\'>Gagal muat link Drive</span></div>';"
-               class="menu-media-img" />
-           </div>`
-        : `<div class="menu-media-box flex-col text-center">
-             <span class="text-[11px] font-bold text-slate-400">${safeCat}</span>
-             <span class="text-xs font-extrabold text-slate-500 mt-1">Foto belum ditautkan</span>
-           </div>`;
-
-      return `
-        <button type="button" ${available ? `onclick="addToCart(${m.id})"` : 'disabled'}
-          class="menu-card-btn border-2 ${available ? 'border-slate-200 hover:border-[#E60000]' : 'border-slate-200 bg-slate-100 opacity-60 cursor-not-allowed'} rounded-2xl overflow-hidden text-left transition shadow-xs">
-          <div>
-            ${mediaHtml}
-            <div class="p-2.5 sm:p-3">
-              <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">${safeCat}</div>
-              <div class="text-xs sm:text-sm font-black text-slate-900 leading-snug mt-0.5 line-clamp-2">${safeName}</div>
-            </div>
-          </div>
-          <div class="${available ? 'bg-[#E60000]' : 'bg-slate-400'} text-white font-black text-[11px] sm:text-xs px-2.5 sm:px-3.5 py-2 flex items-center justify-between gap-1">
-            <span class="whitespace-nowrap">${formatRp(m.price)}</span>
-            <span class="whitespace-nowrap">${available ? '+ Tambah' : 'Habis'}</span>
-          </div>
-        </button>
-      `;
-    }).join('');
-
-    applyCatalogImageTransparency();
-  }
-
-  function addToCart(menuId) {
-    const menu = allMenus.find(m => m.id === menuId);
-    if (!menu) return;
-    const existing = cart.find(c => c.menu_id === menuId && billMode === 'single');
-    if (existing) {
-      existing.qty += 1;
-    } else {
-      cart.push({
-        menu_id: menu.id,
-        item_name: menu.name,
-        unit_price: Number(menu.price),
-        qty: 1,
-        note: '',
-        split_person: ''
-      });
-    }
-    renderCart();
-  }
-
-  function updateQty(idx, delta) {
-    cart[idx].qty += delta;
-    if (cart[idx].qty <= 0) cart.splice(idx, 1);
-    renderCart();
-  }
-
-  function renderCart() {
-    const list = document.getElementById('cart-list');
-    const totalEl = document.getElementById('cart-total');
-    const badgeEl = document.getElementById('cart-badge');
-    const footerSumEl = document.getElementById('footer-cart-summary');
-    const splitBox = document.getElementById('split-summary-box');
-    const splitList = document.getElementById('split-summary-list');
-
-    const totalQty = cart.reduce((acc, it) => acc + Number(it.qty || 0), 0);
-    badgeEl.textContent = String(totalQty);
-
-    if (!cart.length) {
-      list.innerHTML = `<div class="text-center py-8 text-xs font-bold text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">Klik kartu menu di katalog untuk menambahkan pesanan.</div>`;
-      totalEl.textContent = 'Rp 0';
-      footerSumEl.textContent = 'Keranjang: 0 item • Rp 0';
-      splitBox.classList.add('hidden');
-      return;
-    }
-
-    let grandTotal = 0;
-    const splitTotals = {};
-
-    list.innerHTML = cart.map((item, idx) => {
-      const sub = item.qty * item.unit_price;
-      grandTotal += sub;
-      const personKey = (item.split_person || 'Belum dibagi').trim();
-      splitTotals[personKey] = (splitTotals[personKey] || 0) + sub;
-
-      return `
-        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <div class="text-xs font-black text-slate-900">${escapeAttr(item.item_name)}</div>
-              <div class="text-[11px] font-bold text-[#E60000]">${formatRp(sub)}</div>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <button type="button" onclick="updateQty(${idx}, -1)" class="w-6 h-6 rounded-lg bg-white border font-black text-xs">-</button>
-              <span class="text-xs font-black w-5 text-center">${item.qty}</span>
-              <button type="button" onclick="updateQty(${idx}, 1)" class="w-6 h-6 rounded-lg bg-[#E60000] text-white font-black text-xs">+</button>
-            </div>
-          </div>
-          <input type="text" value="${escapeAttr(item.note)}" oninput="cart[${idx}].note = this.value"
-            placeholder="Catatan item (misal: pedas sedang, es dipisah)"
-            class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[11px] font-medium" />
-          ${billMode === 'split' ? `
-            <input type="text" value="${escapeAttr(item.split_person)}" oninput="cart[${idx}].split_person = this.value; renderSplitOnly();"
-              placeholder="Nama patungan (misal: Ravi / Salwa)"
-              class="w-full px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-300 text-[11px] font-bold text-amber-950" />
-          ` : ''}
-        </div>
-      `;
-    }).join('');
-
-    totalEl.textContent = formatRp(grandTotal);
-    footerSumEl.textContent = `Keranjang: ${totalQty} item • ${formatRp(grandTotal)}`;
-
-    if (billMode === 'split') {
-      splitBox.classList.remove('hidden');
-      splitList.innerHTML = Object.entries(splitTotals)
-        .map(([person, amt]) => `<div class="flex justify-between"><span>${escapeAttr(person)}</span><b>${formatRp(amt)}</b></div>`)
-        .join('');
-    } else {
-      splitBox.classList.add('hidden');
-    }
-  }
-
-  function renderSplitOnly() {
-    const splitList = document.getElementById('split-summary-list');
-    const splitTotals = {};
-    cart.forEach(item => {
-      const k = (item.split_person || 'Belum dibagi').trim();
-      splitTotals[k] = (splitTotals[k] || 0) + (item.qty * item.unit_price);
-    });
-    splitList.innerHTML = Object.entries(splitTotals)
-      .map(([person, amt]) => `<div class="flex justify-between"><span>${escapeAttr(person)}</span><b>${formatRp(amt)}</b></div>`)
-      .join('');
-  }
-
-  function openConfirmModal(title, body, onConfirm) {
-    document.getElementById('modal-title').textContent = title;
-    document.getElementById('modal-body').textContent = body;
-    pendingModalAction = onConfirm;
-    document.getElementById('confirm-modal').classList.remove('hidden');
-  }
-
-  document.getElementById("table-badge")?.addEventListener("click", () => {
-    secretClicks += 1;
-    clearTimeout(secretTimer);
-    secretTimer = setTimeout(() => {
-      secretClicks = 0;
-    }, 1800);
-
-    if (secretClicks >= 5) {
-      secretClicks = 0;
-      unlockStaffBar();
-    }
-  });
-
-  window.addEventListener("keydown", (e) => {
-    if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
-    keyBuffer = (keyBuffer + (e.key || "").toLowerCase()).slice(-7);
-    if (keyBuffer === "mpadmin") {
-      keyBuffer = "";
-      unlockStaffBar();
-    }
-  });
-
-  document.getElementById('btn-open-drawer').addEventListener('click', () => setDrawerOpen(true));
-  document.getElementById('btn-close-drawer').addEventListener('click', () => setDrawerOpen(false));
-  document.getElementById('cart-drawer-backdrop').addEventListener('click', (e) => {
-    if (e.target.id === 'cart-drawer-backdrop') setDrawerOpen(false);
-  });
-
-  document.getElementById('modal-cancel').addEventListener('click', () => {
-    document.getElementById('confirm-modal').classList.add('hidden');
-    pendingModalAction = null;
-  });
-
-  document.getElementById('modal-ok').addEventListener('click', async () => {
-    document.getElementById('confirm-modal').classList.add('hidden');
-    if (pendingModalAction) await pendingModalAction();
-    pendingModalAction = null;
-  });
-
-  document.getElementById('btn-apply-drive').addEventListener('click', async () => {
-    const menuId = Number(document.getElementById('test-menu-select').value);
-    const rawUrl = document.getElementById('test-drive-url').value.trim();
-    if (!menuId || !rawUrl) {
-      alert('Pilih menu dan tempel link Google Drive terlebih dahulu.');
-      return;
-    }
-    const res = await fetch(`/api/menus/${menuId}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image_url: rawUrl })
-    });
-    if (res.ok) {
-      document.getElementById('test-drive-url').value = '';
-      await loadMenus();
-    }
-  });
-
-  document.querySelectorAll('.cat-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      activeCategory = btn.dataset.cat;
-      document.querySelectorAll('.cat-btn').forEach(b => {
-        b.className = b === btn
-          ? 'cat-btn px-3.5 sm:px-4 py-1.5 rounded-full bg-white text-[#E60000] whitespace-nowrap shrink-0'
-          : 'cat-btn px-3.5 sm:px-4 py-1.5 rounded-full hover:bg-white/15 whitespace-nowrap shrink-0';
-      });
-      renderMenus();
-    });
-  });
-
-  document.getElementById('search-menu').addEventListener('input', renderMenus);
-
-  document.querySelectorAll('.bill-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      billMode = btn.dataset.bill;
-      document.querySelectorAll('.bill-btn').forEach(b => {
-        b.className = b === btn
-          ? 'bill-btn py-2 px-3 rounded-xl border-2 border-[#E60000] bg-[#E60000] text-white text-xs font-extrabold'
-          : 'bill-btn py-2 px-3 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-700 text-xs font-extrabold';
-      });
-      renderCart();
-    });
-  });
-
-  document.querySelectorAll('.pay-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      paymentMethod = btn.dataset.pay;
-      document.querySelectorAll('.pay-btn').forEach(b => {
-        b.className = b === btn
-          ? 'pay-btn py-2.5 px-3 rounded-xl border-2 border-emerald-600 bg-emerald-600 text-white text-xs font-extrabold text-left'
-          : 'pay-btn py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-700 text-xs font-extrabold text-left';
-      });
-    });
-  });
-
-  document.getElementById('btn-clear-cart').addEventListener('click', () => {
-    if (!cart.length) return;
-    openConfirmModal(
-      'Kosongkan Keranjang?',
-      'Semua item dan catatan yang sudah dipilih pada meja ini akan dihapus.',
-      () => { cart = []; renderCart(); }
-    );
-  });
-
-  document.getElementById('btn-open-confirm').addEventListener('click', () => {
-    const customerName = document.getElementById('cust-name').value.trim();
-    if (!customerName) {
-      alert('Isi Nama Pemesan terlebih dahulu.');
-      return;
-    }
-    if (!cart.length) {
-      alert('Pilih minimal 1 menu terlebih dahulu.');
-      return;
-    }
-
-    const totalText = document.getElementById('cart-total').textContent;
-    const payLabel = paymentMethod === 'qris' ? 'QRIS (Simulasi Barcode)' : 'Kasir / Tunai';
-    openConfirmModal(
-      'Konfirmasi & Generate Barcode?',
-      `Meja ${String(TABLE_NO).padStart(2, '0')} • Pemesan: ${customerName} • Mode: ${billMode.toUpperCase()} • Pembayaran: ${payLabel} • Total: ${totalText}.`,
-      async () => {
-        const res = await fetch('/api/orders', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            table_number: TABLE_NO,
-            order_type: 'dine_in',
-            bill_mode: billMode,
-            customer_name: customerName,
-            customer_wa: document.getElementById('cust-wa').value.trim(),
-            payment_method: paymentMethod,
-            items: cart
-          })
-        });
-        const out = await res.json();
-        if (res.ok && out.order) {
-          const o = out.order;
-          const isQris = o.payment_method === 'qris';
-          const simCode = isQris ? `QRIS-${o.barcode_code}` : o.barcode_code;
-
-          const card = document.getElementById('receipt-card');
-          card.classList.remove('hidden');
-          document.getElementById('rec-status').textContent = o.payment_status === 'paid' ? 'LUNAS (MASUK DAPUR)' : 'MENUNGGU VERIFIKASI KASIR';
-          document.getElementById('rec-invoice').textContent = o.invoice_code;
-          document.getElementById('rec-barcode-label').textContent = isQris
-            ? 'Simulasi Barcode QRIS (Siap Bayar Mandiri)'
-            : 'Kode Scan / Verifikasi Kasir';
-          document.getElementById('rec-barcode').textContent = simCode;
-          renderBarcodeVisual(simCode);
-
-          document.getElementById('rec-detail').innerHTML = `
-            <div>Pemesan: <b>${escapeAttr(o.customer_name)}</b> • Meja <b>${o.table_number}</b> ${o.is_addon ? '<span class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-black">TAMBAHAN</span>' : ''}</div>
-            <div>Total: <b>${formatRp(o.total_amount)}</b> (${escapeAttr((o.payment_method || '').toUpperCase())})</div>
-          `;
-          cart = [];
-          renderCart();
-        } else {
-          alert(out.error || 'Gagal mengirim pesanan.');
-        }
-      }
-    );
-  });
-
-  loadMenus();
-</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="{{ url_for('static', filename='js/meja.js') }}"></script>
 {% endblock %}
-
-

@@ -16,73 +16,126 @@
     if (tabName !== "scan-nota") stopWebcam();
   }
 
-  // Membuat modal edit menu secara dinamis sekali saja lalu memakainya berulang
-  function ensureEditMenuModal() {
-    if ($("edit-menu-modal")) return;
-    const modal = document.createElement("div");
-    modal.id = "edit-menu-modal";
-    modal.className = "hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4";
-    modal.innerHTML = `
-      <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-slate-200">
-        <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-          <div><span class="text-[10px] font-extrabold uppercase tracking-wider text-maroon">Katalog Menu</span><h3 id="edit-menu-modal-title" class="text-base font-black text-slate-900">Edit Menu</h3></div>
-          <button id="btn-close-edit-menu-modal" type="button" class="rounded-xl bg-slate-100 hover:bg-slate-200 px-3 py-1.5 text-xs font-black text-slate-700 cursor-pointer">Tutup &times;</button>
-        </div>
-        <form id="edit-menu-form" class="space-y-3 text-xs">
-          <input id="edit-menu-id" type="hidden" />
-          <div><label class="block font-extrabold text-slate-600 mb-1">Nama Menu *</label><input id="edit-menu-name" type="text" required class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 font-semibold text-slate-900 focus:bg-white focus:border-[#7a0a0a] focus:outline-none" /></div>
-          <div class="grid grid-cols-2 gap-3">
-            <div><label class="block font-extrabold text-slate-600 mb-1">Kategori *</label><select id="edit-menu-cat" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-bold text-slate-800"><option value="Makanan">Makanan</option><option value="Minuman">Minuman</option><option value="Cemilan">Cemilan</option></select></div>
-            <div><label class="block font-extrabold text-slate-600 mb-1">Harga (Rp) *</label><input id="edit-menu-price" type="number" min="0" step="500" required class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 font-semibold text-slate-900" /></div>
-          </div>
-          <div><label class="block font-extrabold text-slate-600 mb-1">Link Foto (Google Drive / Cloudinary / Lokal)</label><input id="edit-menu-image" type="text" placeholder="https://..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 font-medium text-slate-900" /></div>
-          <label class="flex items-center gap-2 pt-1 font-bold text-slate-700 cursor-pointer"><input id="edit-menu-available" type="checkbox" class="rounded border-slate-300" /><span>Menu tersedia (aktif di katalog)</span></label>
-          <div class="flex gap-2.5 pt-2">
-            <button id="btn-cancel-edit-menu" type="button" class="flex-1 rounded-xl bg-slate-100 hover:bg-slate-200 py-2.5 font-extrabold text-slate-700 cursor-pointer">Batal</button>
-            <button type="submit" class="flex-1 rounded-xl bg-[#7a0a0a] hover:bg-[#a30d0d] py-2.5 font-extrabold text-white cursor-pointer">Simpan Perubahan</button>
-          </div>
-        </form>
-      </div>`;
-    document.body.appendChild(modal);
+  // Membuat modal edit menu
+function ensureEditMenuModal() {
+  if ($("edit-menu-modal")) return;
 
-    const closeModal = () => modal.classList.add("hidden");
-    $("btn-close-edit-menu-modal")?.addEventListener("click", closeModal);
-    $("btn-cancel-edit-menu")?.addEventListener("click", closeModal);
-    modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+  const modal = document.createElement("div");
+  modal.id = "edit-menu-modal";
+  modal.className = "hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4";
 
-    $("edit-menu-form")?.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const menuId = Number($("edit-menu-id")?.value || 0);
-      const name = ($("edit-menu-name")?.value || "").trim();
-      const category = $("edit-menu-cat")?.value || "Makanan";
-      const price = Math.max(0, Number($("edit-menu-price")?.value || 0));
-      const image_url = ($("edit-menu-image")?.value || "").trim();
-      const is_available = Boolean($("edit-menu-available")?.checked);
-      if (!menuId || !name) return showToast("Nama menu wajib diisi.", "error");
+  modal.innerHTML = `
+    <div class="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl">
+      <div class="flex justify-between items-center">
+        <h3 id="edit-menu-modal-title" class="text-lg font-black">Edit Menu</h3>
+        <button type="button" id="btn-close-edit-menu-modal">Tutup ✕</button>
+      </div>
 
-      try {
-        await apiRequest(`/api/menus/${menuId}`, { method: "PATCH", body: JSON.stringify({ name, category, price, image_url, is_available }) });
-        closeModal();
-        showToast(`Menu "${name}" berhasil diperbarui.`, "success");
-        await loadAllDashboardData();
-      } catch (err) { showToast(err.message, "error"); }
-    });
-  }
+      <form id="edit-menu-form" class="space-y-3">
+        <input id="edit-menu-id" type="hidden">
 
-  function openEditMenuModal(menuId) {
-    ensureEditMenuModal();
-    const m = state.menus.find((x) => Number(x.id) === Number(menuId));
-    if (!m) return showToast("Data menu tidak ditemukan.", "error");
-    $("edit-menu-modal-title").textContent = `Edit Menu #${m.id}`;
-    $("edit-menu-id").value = String(m.id);
-    $("edit-menu-name").value = m.name || "";
-    $("edit-menu-cat").value = m.category || "Makanan";
-    $("edit-menu-price").value = String(Number(m.price || 0));
-    $("edit-menu-image").value = m.image_url || "";
-    $("edit-menu-available").checked = Number(m.is_available) === 1;
-    $("edit-menu-modal")?.classList.remove("hidden");
-  }
+        <input id="edit-menu-name" required placeholder="Nama menu"
+          class="w-full border rounded-xl p-3">
 
+        <select id="edit-menu-cat" class="w-full border rounded-xl p-3">
+          <option value="Makanan">Makanan</option>
+          <option value="Minuman">Minuman</option>
+          <option value="Cemilan">Cemilan</option>
+          <option value="Snack">Snack</option>
+        </select>
+
+        <input id="edit-menu-price" type="number" min="0" required
+          placeholder="Harga" class="w-full border rounded-xl p-3">
+
+        <input id="edit-menu-image" placeholder="Link foto"
+          class="w-full border rounded-xl p-3">
+
+        <textarea id="edit-menu-description" placeholder="Deskripsi menu"
+          class="w-full border rounded-xl p-3"></textarea>
+
+        <input id="edit-menu-taste" placeholder="Rasa"
+          class="w-full border rounded-xl p-3">
+
+        <input id="edit-menu-texture" placeholder="Tekstur"
+          class="w-full border rounded-xl p-3">
+
+        <label class="flex gap-2 items-center">
+          <input id="edit-menu-available" type="checkbox">
+          Menu tersedia
+        </label>
+
+        <button type="submit"
+          class="w-full bg-[#7a0a0a] text-white rounded-xl p-3 font-bold">
+          Simpan Perubahan
+        </button>
+      </form>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+
+  const close = () => modal.classList.add("hidden");
+
+  $("btn-close-edit-menu-modal").addEventListener("click", close);
+
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) close();
+  });
+
+  $("edit-menu-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const id = Number($("edit-menu-id").value);
+
+    const data = {
+      name: $("edit-menu-name").value.trim(),
+      category: $("edit-menu-cat").value,
+      price: Number($("edit-menu-price").value),
+      image_url: $("edit-menu-image").value.trim(),
+      description: $("edit-menu-description").value.trim(),
+      taste: $("edit-menu-taste").value.trim(),
+      texture: $("edit-menu-texture").value.trim(),
+      is_available: $("edit-menu-available").checked
+    };
+
+    try {
+      await apiRequest(`/api/menus/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify(data)
+      });
+
+      close();
+      showToast("Menu berhasil diperbarui.", "success");
+      await loadAllDashboardData();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  });
+}
+
+// Membuka modal edit
+function openEditMenuModal(menuId) {
+  ensureEditMenuModal();
+
+  const m = state.menus.find(
+    (x) => Number(x.id) === Number(menuId)
+  );
+
+  if (!m) return showToast("Menu tidak ditemukan.", "error");
+
+  $("edit-menu-modal-title").textContent = `Edit Menu #${m.id}`;
+  $("edit-menu-id").value = m.id;
+  $("edit-menu-name").value = m.name || "";
+  $("edit-menu-cat").value = m.category || "Makanan";
+  $("edit-menu-price").value = m.price || 0;
+  $("edit-menu-image").value = m.image_url || "";
+  $("edit-menu-description").value = m.description || "";
+  $("edit-menu-taste").value = m.taste || "";
+  $("edit-menu-texture").value = m.texture || "";
+  $("edit-menu-available").checked = Number(m.is_available) === 1;
+
+  $("edit-menu-modal").classList.remove("hidden");
+}
   async function deleteMenuItem(menuId) {
     const m = state.menus.find((x) => Number(x.id) === Number(menuId));
     const label = m ? `"${m.name}" (#${m.id})` : `menu #${menuId}`;
@@ -258,18 +311,43 @@
     $("menu-search-input")?.addEventListener("input", (e) => { state.menuSearch = e.target.value || ""; renderMenusTable(); });
 
     $("add-menu-form")?.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const name = ($("new-menu-name")?.value || "").trim();
-      const category = $("new-menu-cat")?.value || "Makanan";
-      const price = Number($("new-menu-price")?.value || 0);
-      const image_url = ($("new-menu-drive")?.value || "").trim();
-      try {
-        await apiRequest("/api/menus", { method: "POST", body: JSON.stringify({ name, category, price, image_url, is_available: true }) });
-        e.target.reset();
-        showToast("Menu baru berhasil disimpan ke database.", "success");
-        await loadAllDashboardData();
-      } catch (err) { showToast(err.message, "error"); }
+  e.preventDefault();
+
+  const name = ($("new-menu-name")?.value || "").trim();
+  const category = $("new-menu-cat")?.value || "Makanan";
+  const price = Number($("new-menu-price")?.value || 0);
+  const image_url = ($("new-menu-drive")?.value || "").trim();
+
+  const description = ($("new-menu-description")?.value || "").trim();
+  const taste = ($("new-menu-taste")?.value || "").trim();
+  const texture = ($("new-menu-texture")?.value || "").trim();
+
+  if (!name || price < 0) {
+    return showToast("Nama dan harga menu harus diisi dengan benar.", "error");
+  }
+
+  try {
+    await apiRequest("/api/menus", {
+      method: "POST",
+      body: JSON.stringify({
+        name,
+        category,
+        price,
+        image_url,
+        description,
+        taste,
+        texture,
+        is_available: true
+      })
     });
+
+    e.target.reset();
+    showToast("Menu baru berhasil disimpan ke database.", "success");
+    await loadAllDashboardData();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+});
 
     const manualModal = $("manual-order-modal");
     $("btn-open-manual-order")?.addEventListener("click", () => { renderManualMenuSelect(); manualModal?.classList.remove("hidden"); });

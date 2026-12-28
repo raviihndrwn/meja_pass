@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS tables (
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+
 CREATE TABLE IF NOT EXISTS menu_items (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
@@ -30,8 +31,13 @@ CREATE TABLE IF NOT EXISTS menu_items (
     price INTEGER NOT NULL CHECK (price >= 0),
     is_available INTEGER NOT NULL DEFAULT 1,
     image_url TEXT NOT NULL DEFAULT '',
+    description TEXT NOT NULL DEFAULT '',
+    taste TEXT NOT NULL DEFAULT '',
+    texture TEXT NOT NULL DEFAULT '',
+    spice_level TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
 
 CREATE TABLE IF NOT EXISTS menu_images (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

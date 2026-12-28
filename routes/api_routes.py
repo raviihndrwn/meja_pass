@@ -10,6 +10,8 @@ from db import get_db
 api_bp = Blueprint("api", __name__, url_prefix="/api")
 
 VALID_MENU_CATEGORIES = ("Makanan", "Minuman", "Cemilan", "Snack")
+MAX_TABLE_NUMBER = 30
+PRIVILEGED_ROLES = {"owner", "kepala_admin"}
 _ENSURED_TABLES = set()
 
 
@@ -36,6 +38,11 @@ def _detect_provider(url: str) -> str:
     if "drive.google.com" in low or "googleusercontent.com" in low:
         return "gdrive"
     return "external"
+
+
+def _get_owner_emails() -> set[str]:
+    raw = os.environ.get("OWNER_EMAILS", "")
+    return {p.strip().lower() for p in raw.split(",") if p.strip()}
 
 
 def _ensure_menu_images_table(db):
@@ -114,6 +121,128 @@ def _ensure_waitlist_table(db):
     _ENSURED_TABLES.add("waitlist")
 
 
+def _ensure_table_sessions_schema(db):
+    if "table_sessions" not in _ENSURED_TABLES:
+        db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS table_sessions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                table_number INTEGER NOT NULL,
+                session_code TEXT NOT NULL UNIQUE,
+                status TEXT NOT NULL DEFAULT 'open',
+                created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                closed_at TEXT
+            )
+            """
+        )
+        db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_table_sessions_table_status ON table_sessions(table_number, status)"
+        )
+        _ENSURED_TABLES.add("table_sessions")
+
+    if "orders_session_col" not in _ENSURED_TABLES:
+        cols = db.query("PRAGMA table_info(orders)")
+        col_names = {c.get("name") for c in cols}
+        if "session_code" not in col_names:
+            db.execute("ALTER TABLE orders ADD COLUMN session_code TEXT DEFAULT ''")
+        _ENSURED_TABLES.add("orders_session_col")
+
+
+def _get_or_open_table_session(db, table_number: int, requested_code: str = "") -> dict:
+    _ensure_table_sessions_schema(db)
+    clean_req = (requested_code or "").strip().upper()
+
+    if clean_req:
+        rows = db.query(
+            "SELECT * FROM table_sessions WHERE UPPER(session_code) = ? AND status = 'open' LIMIT 1",
+            (clean_req,),
+        )
+        if rows:
+            return rows[0]
+
+    rows = db.query(
+        "SELECT * FROM table_sessions WHERE table_number = ? AND status = 'open' ORDER BY id DESC LIMIT 1",
+        (table_number,),
+    )
+    if rows:
+        return rows[0]
+
+    tbl_label = f"M{table_number:02d}"
+    code = f"SES-{tbl_label}-{int(time.time()) % 10000}{random.randint(10, 99)}"
+    session_id = db.execute(
+        "INSERT INTO table_sessions (table_number, session_code, status) VALUES (?, ?, 'open')",
+        (table_number, code),
+    )
+    created = db.query("SELECT * FROM table_sessions WHERE id = ?", (session_id,))
+    if created:
+        return created[0]
+    return {"id": session_id, "table_number": table_number, "session_code": code, "status": "open"}
+
+
+def _build_session_receipt_payload(db, session_row: dict) -> dict:
+    session_code = session_row["session_code"]
+    orders = db.query(
+        "SELECT * FROM orders WHERE UPPER(session_code) = ? ORDER BY id ASC",
+        (session_code.upper(),),
+    )
+    order_ids = [o["id"] for o in orders]
+    items_by_order = {}
+    if order_ids:
+        placeholders = ",".join("?" for _ in order_ids)
+        all_items = db.query(
+            f"SELECT * FROM order_items WHERE order_id IN ({placeholders}) ORDER BY id ASC",
+            tuple(order_ids),
+        )
+        for it in all_items:
+            items_by_order.setdefault(it["order_id"], []).append(it)
+
+    groups_map = {}
+    grand_total = 0
+
+    for o in orders:
+        o["items"] = items_by_order.get(o["id"], [])
+        name = (o.get("customer_name") or "Tamu").strip()
+        key = name.lower() or "tamu"
+        if key not in groups_map:
+            groups_map[key] = {
+                "customer_name": name,
+                "orders": [],
+                "items": [],
+                "total": 0,
+                "all_paid": True,
+            }
+        g = groups_map[key]
+        g["orders"].append({
+            "id": o["id"],
+            "invoice_code": o["invoice_code"],
+            "payment_method": o["payment_method"],
+            "payment_status": o["payment_status"],
+            "total_amount": o["total_amount"],
+        })
+        amt = int(o.get("total_amount") or 0)
+        g["total"] += amt
+        grand_total += amt
+        if o.get("payment_status") != "paid":
+            g["all_paid"] = False
+
+        for it in o["items"]:
+            g["items"].append({
+                "item_name": it["item_name"],
+                "qty": int(it["qty"] or 1),
+                "unit_price": int(it["unit_price"] or 0),
+                "subtotal": int(it["qty"] or 1) * int(it["unit_price"] or 0),
+                "note": it.get("note") or "",
+                "invoice_code": o["invoice_code"],
+            })
+
+    return {
+        "session": session_row,
+        "orders": orders,
+        "groups": list(groups_map.values()),
+        "grand_total": grand_total,
+    }
+
+
 def _get_settings(db) -> dict:
     rows = db.query("SELECT * FROM settings WHERE id = 1")
     if rows:
@@ -131,15 +260,22 @@ def _get_settings(db) -> dict:
 
 
 def staff_api_required(allowed_roles=None):
+    allowed_set = {r.strip().lower() for r in allowed_roles} if allowed_roles else None
+
     def decorator(f):
         @wraps(f)
         def wrapper(*args, **kwargs):
             staff = session.get("staff")
-            role = ((staff or {}).get("role") or session.get("admin_role") or "").strip().lower()
-            if not staff and not session.get("admin_email"):
+            if not staff or not staff.get("id"):
                 return jsonify({"error": "Sesi staf tidak ditemukan. Silakan login terlebih dahulu."}), 401
-            if allowed_roles and role and role not in allowed_roles:
+
+            role = (staff.get("role") or "").strip().lower()
+            if not role:
+                return jsonify({"error": "Peran staf tidak valid."}), 403
+
+            if allowed_set and role not in allowed_set:
                 return jsonify({"error": "Akses ditolak untuk peran ini."}), 403
+
             return f(*args, **kwargs)
         return wrapper
     return decorator
@@ -177,6 +313,56 @@ def list_tables():
         db.close()
 
 
+@api_bp.route("/tables/<int:table_no>/active-session", methods=["GET"])
+def get_table_active_session(table_no: int):
+    if not (1 <= table_no <= MAX_TABLE_NUMBER):
+        return jsonify({"error": "Nomor meja di luar rentang 1-30"}), 400
+
+    req_session = (request.args.get("session") or "").strip().upper()
+    db = get_db()
+    try:
+        _ensure_table_sessions_schema(db)
+        if req_session:
+            rows = db.query(
+                "SELECT * FROM table_sessions WHERE table_number = ? AND UPPER(session_code) = ? AND status = 'open' LIMIT 1",
+                (table_no, req_session),
+            )
+        else:
+            rows = db.query(
+                "SELECT * FROM table_sessions WHERE table_number = ? AND status = 'open' ORDER BY id DESC LIMIT 1",
+                (table_no,),
+            )
+
+        if not rows:
+            return jsonify({"session": None, "orders": [], "groups": [], "grand_total": 0})
+
+        payload = _build_session_receipt_payload(db, rows[0])
+        return jsonify(payload)
+    finally:
+        db.close()
+
+
+@api_bp.route("/sessions/<session_code>/receipt", methods=["GET"])
+def get_session_receipt(session_code: str):
+    clean_code = (session_code or "").strip().upper()
+    if not clean_code:
+        return jsonify({"error": "Kode sesi wajib diisi"}), 400
+
+    db = get_db()
+    try:
+        _ensure_table_sessions_schema(db)
+        rows = db.query(
+            "SELECT * FROM table_sessions WHERE UPPER(session_code) = ? LIMIT 1",
+            (clean_code,),
+        )
+        if not rows:
+            return jsonify({"error": "Sesi meja tidak ditemukan"}), 404
+        payload = _build_session_receipt_payload(db, rows[0])
+        return jsonify(payload)
+    finally:
+        db.close()
+
+
 @api_bp.route("/tables/<int:table_no>/status", methods=["PATCH"])
 @staff_api_required(["lapangan", "kasir", "kepala_admin", "owner"])
 def update_table_status(table_no: int):
@@ -187,6 +373,7 @@ def update_table_status(table_no: int):
 
     db = get_db()
     try:
+        _ensure_table_sessions_schema(db)
         existing = db.query("SELECT id FROM tables WHERE table_number = ?", (table_no,))
         if not existing:
             return jsonify({"error": "Meja tidak ditemukan"}), 404
@@ -194,6 +381,11 @@ def update_table_status(table_no: int):
             "UPDATE tables SET status = ?, updated_at = datetime('now') WHERE table_number = ?",
             (new_status, table_no),
         )
+        if new_status in ("empty", "cleaning", "inactive"):
+            db.execute(
+                "UPDATE table_sessions SET status = 'closed', closed_at = datetime('now') WHERE table_number = ? AND status = 'open'",
+                (table_no,),
+            )
         updated = db.query("SELECT * FROM tables WHERE table_number = ?", (table_no,))[0]
         return jsonify({"table": updated})
     finally:
@@ -205,7 +397,9 @@ def update_table_status(table_no: int):
 def reset_all_tables():
     db = get_db()
     try:
+        _ensure_table_sessions_schema(db)
         db.execute("UPDATE tables SET status = 'empty', updated_at = datetime('now')")
+        db.execute("UPDATE table_sessions SET status = 'closed', closed_at = datetime('now') WHERE status = 'open'")
         tables = db.query("SELECT * FROM tables ORDER BY table_number ASC")
         return jsonify({"message": "Semua meja direset ke empty", "tables": tables})
     finally:
@@ -401,6 +595,7 @@ def list_orders():
 
     db = get_db()
     try:
+        _ensure_table_sessions_schema(db)
         orders = db.query("SELECT * FROM orders ORDER BY id DESC")
         if status_filter in ("pending", "paid"):
             orders = [o for o in orders if o["payment_status"] == status_filter]
@@ -428,10 +623,13 @@ def create_order():
     order_type = (data.get("order_type") or "dine_in").strip().lower()
     bill_mode = (data.get("bill_mode") or "single").strip().lower()
     payment_method = (data.get("payment_method") or "qris").strip().lower()
+    requested_session_code = (data.get("session_code") or "").strip().upper()
     raw_table = data.get("table_number")
     table_number = int(raw_table) if raw_table not in (None, "") else None
     items = data.get("items") or []
 
+    if table_number is not None and not (1 <= table_number <= MAX_TABLE_NUMBER):
+        return jsonify({"error": f"Nomor meja harus berada di rentang 1-{MAX_TABLE_NUMBER}"}), 400
     if not customer_name or not items:
         return jsonify({"error": "Nama pelanggan dan item pesanan wajib diisi"}), 400
     if order_type not in ("dine_in", "take_away", "kasir"):
@@ -443,7 +641,9 @@ def create_order():
 
     db = get_db()
     try:
+        _ensure_table_sessions_schema(db)
         is_addon = 0
+        session_code = ""
         if table_number is not None:
             active_same_table = db.query(
                 "SELECT id FROM orders WHERE table_number = ? AND kitchen_status != 'done'",
@@ -451,6 +651,9 @@ def create_order():
             )
             if active_same_table:
                 is_addon = 1
+            if order_type == "dine_in":
+                sess = _get_or_open_table_session(db, table_number, requested_session_code)
+                session_code = sess["session_code"]
 
         computed_total = 0
         clean_items = []
@@ -459,7 +662,7 @@ def create_order():
             qty = int(it.get("qty") or 1)
             unit_price = int(it.get("unit_price") if "unit_price" in it else (it.get("price") or 0))
             note = (it.get("note") or "").strip()
-            split_person = (it.get("split_person") or "").strip()
+            split_person = (it.get("split_person") or "").strip() or customer_name
             menu_id = it.get("menu_id")
             if not item_name or qty <= 0 or unit_price < 0:
                 continue
@@ -478,19 +681,19 @@ def create_order():
 
         suffix = f"{int(time.time()) % 10000}{random.randint(10, 99)}"
         invoice_code = f"INV-{suffix}"
-        barcode_code = f"MP-{suffix}"
+        barcode_code = session_code or f"MP-{suffix}"
         payment_status = "paid" if payment_method == "qris" else "pending"
 
         order_id = db.execute(
             """
             INSERT INTO orders (
-                invoice_code, barcode_code, table_number, order_type, bill_mode,
+                invoice_code, barcode_code, session_code, table_number, order_type, bill_mode,
                 customer_name, customer_wa, payment_method, payment_status,
                 kitchen_status, is_addon, total_amount
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?)
             """,
             (
-                invoice_code, barcode_code, table_number, order_type, bill_mode,
+                invoice_code, barcode_code, session_code, table_number, order_type, bill_mode,
                 customer_name, customer_wa, payment_method, payment_status,
                 is_addon, computed_total,
             ),
@@ -535,8 +738,8 @@ def confirm_order_payment():
             rows = db.query("SELECT * FROM orders WHERE id = ?", (int(order_id),))
         elif code:
             rows = db.query(
-                "SELECT * FROM orders WHERE UPPER(barcode_code) = ? OR UPPER(invoice_code) = ?",
-                (code, code),
+                "SELECT * FROM orders WHERE UPPER(barcode_code) = ? OR UPPER(invoice_code) = ? OR UPPER(session_code) = ? ORDER BY id DESC LIMIT 1",
+                (code, code, code),
             )
         else:
             return jsonify({"error": "Kode barcode/invoice atau order_id wajib dikirim"}), 400
@@ -660,6 +863,7 @@ def cancel_waitlist(wl_id: int):
 
 
 @api_bp.route("/settings", methods=["GET", "PATCH"])
+@staff_api_required(["kepala_admin", "owner"])
 def manage_settings():
     db = get_db()
     try:
@@ -692,31 +896,48 @@ def auth_register():
     role = (data.get("role") or "kasir").strip().lower()
     display_name = (data.get("display_name") or email.split("@")[0]).strip()
 
-    if role not in ("kasir", "lapangan"):
+    if role not in ("kasir", "lapangan", "dapur"):
         role = "kasir"
-    if not email or len(password) < 4:
-        return jsonify({"error": "Email dan password (min. 4 karakter) wajib diisi"}), 400
+    if not email or len(password) < 6:
+        return jsonify({"error": "Email dan password (min. 6 karakter) wajib diisi"}), 400
 
     db = get_db()
     try:
         settings = _get_settings(db)
-        valid_token = settings.get("admin_reg_token") or os.environ.get("ADMIN_REG_TOKEN", "MEJAPASS-2026")
-        if token != valid_token:
+        valid_token = (os.environ.get("ADMIN_REG_TOKEN") or settings.get("admin_reg_token") or "").strip()
+        if not valid_token or token != valid_token:
             return jsonify({"error": "Token rahasia tidak valid"}), 403
 
         if db.query("SELECT id FROM admins WHERE email = ?", (email,)):
             return jsonify({"error": "Email sudah terdaftar"}), 409
 
+        effective_role = "owner" if email in _get_owner_emails() else role
         pw_hash = generate_password_hash(password)
         admin_id = db.execute(
             "INSERT INTO admins (email, display_name, password_hash, role) VALUES (?, ?, ?, ?)",
-            (email, display_name or "Admin", pw_hash, role),
+            (email, display_name or "Admin", pw_hash, effective_role),
         )
-        session["admin_id"] = admin_id
-        session["admin_email"] = email
-        session["admin_name"] = display_name or "Admin"
-        session["admin_role"] = role
-        return jsonify({"id": admin_id, "email": email, "role": role, "redirect": "/admin" if role == "kasir" else "/lapangan"}), 201
+        rows = db.query("SELECT id, email, display_name, role FROM admins WHERE id = ? LIMIT 1", (admin_id,))
+        created = rows[0] if rows else {
+            "id": admin_id,
+            "email": email,
+            "display_name": display_name or "Admin",
+            "role": effective_role,
+        }
+        session["staff"] = {
+            "id": created["id"],
+            "email": created["email"],
+            "display_name": (created.get("display_name") or email.split("@")[0]).strip(),
+            "role": effective_role,
+            "can_manage_settings": effective_role in PRIVILEGED_ROLES,
+        }
+        redirect_map = {"owner": "/admin", "kepala_admin": "/admin", "kasir": "/admin", "lapangan": "/lapangan", "dapur": "/dapur"}
+        return jsonify({
+            "id": created["id"],
+            "email": email,
+            "role": effective_role,
+            "redirect": redirect_map.get(effective_role, "/admin"),
+        }), 201
     finally:
         db.close()
 
@@ -728,28 +949,44 @@ def auth_login():
     password = data.get("password") or ""
     selected_role = (data.get("role") or "kasir").strip().lower()
 
+    if not email or not password:
+        return jsonify({"error": "Email dan password wajib diisi"}), 400
+
     db = get_db()
     try:
-        rows = db.query("SELECT * FROM admins WHERE email = ?", (email,))
-        if rows:
-            user = rows[0]
-            if not check_password_hash(user["password_hash"], password):
-                return jsonify({"error": "Email atau password salah"}), 401
-            role = (user["role"] or "kasir").strip().lower()
-            name = user["display_name"]
-        else:
-            if not email or not password:
-                return jsonify({"error": "Email dan password wajib diisi"}), 400
-            role = selected_role if selected_role in ("kasir", "lapangan") else "kasir"
-            name = email.split("@")[0].capitalize()
+        rows = db.query("SELECT * FROM admins WHERE email = ? LIMIT 1", (email,))
+        if not rows:
+            return jsonify({"error": "Email staf belum terdaftar"}), 401
 
-        target_redirect = "/admin" if role == "kasir" else "/lapangan"
-        if role in ("owner", "kepala_admin") and selected_role in ("lapangan", "dapur"):
-            target_redirect = f"/{selected_role}"
+        user = rows[0]
+        if not check_password_hash(user["password_hash"], password):
+            return jsonify({"error": "Email atau password salah"}), 401
 
-        session["admin_email"] = email
-        session["admin_name"] = name
-        session["admin_role"] = role
-        return jsonify({"email": email, "name": name, "role": role, "redirect": target_redirect})
+        db_role = (user.get("role") or "kasir").strip().lower()
+        effective_role = "owner" if (email in _get_owner_emails() and db_role not in PRIVILEGED_ROLES) else db_role
+        display_name = (user.get("display_name") or email.split("@")[0]).strip()
+
+        if effective_role not in PRIVILEGED_ROLES and selected_role in ("kasir", "lapangan", "dapur") and effective_role != selected_role:
+            return jsonify({"error": f"Akun ini terdaftar sebagai {effective_role.upper()}, bukan {selected_role.upper()}."}), 403
+
+        session["staff"] = {
+            "id": user["id"],
+            "email": user["email"],
+            "display_name": display_name,
+            "role": effective_role,
+            "can_manage_settings": effective_role in PRIVILEGED_ROLES,
+        }
+
+        redirect_map = {"owner": "/admin", "kepala_admin": "/admin", "kasir": "/admin", "lapangan": "/lapangan", "dapur": "/dapur"}
+        target_redirect = redirect_map.get(effective_role, "/admin")
+        if effective_role in PRIVILEGED_ROLES and selected_role in ("admin", "kasir", "lapangan", "dapur"):
+            target_redirect = "/admin" if selected_role in ("admin", "kasir") else f"/{selected_role}"
+
+        return jsonify({
+            "email": user["email"],
+            "name": display_name,
+            "role": effective_role,
+            "redirect": target_redirect,
+        })
     finally:
         db.close()

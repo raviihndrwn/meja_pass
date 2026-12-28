@@ -1,12 +1,15 @@
+import json
 import os
 import re
 import secrets
-import smtplib
 import time
-from email.message import EmailMessage
+import urllib.error
+import urllib.request
 from functools import wraps
-from flask import Blueprint, render_template, request, redirect, url_for, session, flash
-from werkzeug.security import generate_password_hash, check_password_hash
+
+from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+from werkzeug.security import check_password_hash, generate_password_hash
+
 from db import get_db
 
 pages_bp = Blueprint("pages", __name__)
@@ -15,6 +18,7 @@ PRIVILEGED_ROLES = {"owner", "kepala_admin"}
 VALID_ROLES = {"kasir", "lapangan", "dapur", "kepala_admin", "owner"}
 REGISTERABLE_ROLES = {"kasir", "lapangan", "dapur"}
 GMAIL_PATTERN = re.compile(r"^[a-z0-9._%+-]+@gmail\.com$")
+MAX_TABLE_NUMBER = 30
 
 _SYSTEM_TABLES_READY = False
 
@@ -57,11 +61,6 @@ def _get_owner_emails() -> set[str]:
 
 def _get_reg_token() -> str:
     return (os.environ.get("ADMIN_REG_TOKEN") or "").strip()
-
-
-import json
-import urllib.request
-import urllib.error
 
 
 def _send_staff_otp_email(to_email: str, otp_code: str, store_name: str = "MEJAPASS") -> tuple[bool, str]:
@@ -212,8 +211,15 @@ def home_page():
 
 @pages_bp.route("/meja/<int:table_no>")
 def meja_page(table_no):
-    safe_table = table_no if table_no > 0 else 1
-    return render_template("meja.html", table_no=safe_table)
+    if not (1 <= table_no <= MAX_TABLE_NUMBER):
+        return render_template("meja.html", table_no=1), 404
+    return render_template("meja.html", table_no=table_no)
+
+
+@pages_bp.route("/admin/qr-meja")
+@login_required(["kasir", "kepala_admin", "owner"])
+def admin_qr_meja_page():
+    return render_template("admin/qr_meja.html", staff=session["staff"])
 
 
 @pages_bp.route("/admin/login", methods=["GET", "POST"])

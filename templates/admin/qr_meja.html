@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}MEJAPASS — Generator QR Meja 01–30{% endblock %}
+
+{% block content %}
+<!-- STYLE KHUSUS CETAK (PRINT / SAVE AS PDF) -->
+<style>
+  @media print {
+    .no-print { display: none !important; }
+    body { background: #ffffff !important; }
+    #qr-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 12px !important;
+    }
+    .qr-card {
+      break-inside: avoid;
+      page-break-inside: avoid;
+      border: 1.5px solid #0f172a !important;
+      box-shadow: none !important;
+    }
+  }
+</style>
+
+<!-- WADAH UTAMA HALAMAN -->
+<div class="min-h-screen bg-slate-100 p-4 sm:p-6 lg:p-8 space-y-5">
+
+  <!-- NAVBAR & PANEL KONTROL ATAS (TIDAK IKUT TERCETAK) -->
+  <header class="no-print bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-end justify-between gap-4 shadow-xs">
+
+    <!-- KIRI: TOMBOL NAVIGASI & JUDUL HALAMAN -->
+    <div class="space-y-2">
+      <!-- Bar Navigasi Kembali -->
+      <nav class="flex flex-wrap items-center gap-2">
+        <a
+          href="{{ url_for('pages.admin_pengaturan_page') }}"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-red-50 hover:border-red-200 text-slate-700 hover:text-[#7a0a0a] text-xs font-extrabold transition"
+        >
+          ← Kembali ke Pengaturan Admin
+        </a>
+        <a
+          href="{{ url_for('pages.dashboard_kasir') }}"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-bold transition"
+        >
+          Dashboard Kasir
+        </a>
+      </nav>
+
+      <!-- Judul & Deskripsi -->
+      <div>
+        <h1 class="text-xl sm:text-2xl font-black text-slate-900">Generator QR Meja 01–30</h1>
+        <p class="text-xs sm:text-sm text-slate-600">
+          Atur domain Vercel/lokal, rentang nomor meja, lalu cetak untuk ditempel di tiap meja.
+        </p>
+      </div>
+    </div>
+
+    <!-- KANAN: FORM DOMAIN, RENTANG MEJA & TOMBOL AKSI -->
+    <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 w-full lg:w-auto">
+      <!-- Input Domain / Origin -->
+      <input
+        id="base-origin"
+        type="url"
+        placeholder="https://mejapass.vercel.app"
+        class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[#E60000]"
+      />
+
+      <!-- Input Rentang Nomor Meja -->
+      <div class="flex items-center gap-1.5">
+        <input
+          id="start-table"
+          type="number"
+          min="1"
+          max="30"
+          value="1"
+          class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold text-center"
+        />
+        <span class="text-xs font-bold text-slate-500">–</span>
+        <input
+          id="end-table"
+          type="number"
+          min="1"
+          max="30"
+          value="30"
+          class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold text-center"
+        />
+      </div>
+
+      <!-- Tombol Generate & Print -->
+      <div class="flex gap-2">
+        <button
+          id="btn-generate-qr"
+          type="button"
+          class="flex-1 px-3 py-2 rounded-xl bg-[#820000] hover:bg-[#E60000] text-white text-xs font-extrabold transition cursor-pointer"
+        >
+          Generate
+        </button>
+        <button
+          id="btn-print-qr"
+          type="button"
+          class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition cursor-pointer"
+        >
+          Print
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- GRID KARTU QR MEJA (DIISI OLEH JAVASCRIPT) -->
+  <main id="qr-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4"></main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- LIBRARY GENERATOR QR CODE -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<!-- LOGIKA GENERATOR & CETAK QR MEJA -->
+<script>
+  // Ambil elemen input & wadah grid
+  const originInput = document.getElementById("base-origin");
+  const startInput = document.getElementById("start-table");
+  const endInput = document.getElementById("end-table");
+  const gridEl = document.getElementById("qr-grid");
+
+  // Isi otomatis domain sesuai URL aktif (lokal atau Vercel)
+  originInput.value = window.location.origin;
+
+  // Render kartu QR untuk setiap nomor meja sesuai rentang
+  function buildQrCards() {
+    const rawOrigin = String(originInput.value || window.location.origin).trim().replace(/\/+$/, "");
+    const startNo = Math.max(1, Math.min(30, Number(startInput.value) || 1));
+    const endNo = Math.max(startNo, Math.min(30, Number(endInput.value) || 30));
+
+    gridEl.innerHTML = "";
+
+    for (let n = startNo; n <= endNo; n++) {
+      const label = "MEJA " + String(n).padStart(2, "0");
+      const url = rawOrigin + "/meja/" + n;
+      const boxId = "qr-box-" + n;
+
+      // Buat elemen kartu meja
+      const card = document.createElement("div");
+      card.className = "qr-card bg-white rounded-2xl border border-slate-200 p-3.5 flex flex-col items-center text-center gap-2 shadow-xs";
+      card.innerHTML =
+        '<div class="px-3 py-1 rounded-full bg-[#E60000] text-white text-xs font-black tracking-wider">' + label + "</div>" +
+        '<div id="' + boxId + '" class="p-2 bg-white rounded-xl border border-slate-100"></div>' +
+        '<a href="' + url + '" target="_blank" rel="noopener" class="text-[10px] font-bold text-slate-600 break-all hover:underline">' + url + "</a>";
+
+      gridEl.appendChild(card);
+
+      // Gambar QR code kotak menggunakan qrcodejs
+      if (typeof QRCode === "function") {
+        new QRCode(document.getElementById(boxId), {
+          text: url,
+          width: 132,
+          height: 132,
+          colorDark: "#0f172a",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.M,
+        });
+      }
+    }
+  }
+
+  // Event tombol Generate & Print
+  document.getElementById("btn-generate-qr").addEventListener("click", buildQrCards);
+  document.getElementById("btn-print-qr").addEventListener("click", () => window.print());
+
+  // Render awal saat halaman dibuka
+  buildQrCards();
+</script>
+{% endblock %}

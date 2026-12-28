@@ -63,6 +63,12 @@
 
         <div class="flex flex-wrap items-center gap-2">
           <a
+            href="{{ url_for('pages.admin_qr_meja_page') }}"
+            class="inline-flex items-center gap-1.5 rounded-xl bg-[#820000] hover:bg-[#E60000] px-3.5 py-2 text-xs font-extrabold text-white shadow-xs transition"
+          >
+            QR Meja 01–30
+          </a>
+          <a
             href="{{ url_for('pages.dashboard_kasir') }}"
             class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-extrabold text-slate-700 transition hover:border-red-200 hover:bg-red-50 hover:text-maroon"
           >
@@ -435,5 +441,7 @@
       if (e.target === modal) closeModal();
     });
   })();
+
+  
 </script>
 {% endblock %}
