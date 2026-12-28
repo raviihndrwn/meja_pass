@@ -423,12 +423,26 @@ def list_menus():
                 m.category,
                 m.price,
                 m.is_available,
-                COALESCE(NULLIF(mi.image_url, ''), m.image_url, '') AS image_url,
-                COALESCE(mi.provider, '') AS image_provider,
+                COALESCE(
+                    NULLIF((
+                        SELECT mi.image_url
+                        FROM menu_images mi
+                        WHERE mi.menu_id = m.id AND mi.is_primary = 1
+                        ORDER BY mi.id DESC
+                        LIMIT 1
+                    ), ''),
+                    m.image_url,
+                    ''
+                ) AS image_url,
+                COALESCE((
+                    SELECT mi.provider
+                    FROM menu_images mi
+                    WHERE mi.menu_id = m.id AND mi.is_primary = 1
+                    ORDER BY mi.id DESC
+                    LIMIT 1
+                ), '') AS image_provider,
                 m.created_at
             FROM menu_items m
-            LEFT JOIN menu_images mi
-                ON mi.menu_id = m.id AND mi.is_primary = 1
             ORDER BY m.id ASC
             """
         )
