@@ -3,6 +3,10 @@ const TABLE_NO = Number(mejaEl && mejaEl.dataset ? mejaEl.dataset.tableNo : 1) |
 const TABLE_CODE = "M" + String(TABLE_NO).padStart(2, "0");
 const SESSION_STORAGE_KEY = "mejapass_session_" + TABLE_CODE.toLowerCase();
 const DEVICE_TOKEN_KEY = "mejapass_device_token";
+const MENUS_CACHE_KEY = "mejapass_menus_cache_v1";
+const PROMOS_CACHE_KEY = "mejapass_promos_cache_v1";
+const CACHE_TTL_MS = 45000;
+const FETCH_TIMEOUT_MS = 6500;
 
 const FALLBACK_PROMOS = [
   {
@@ -95,6 +99,38 @@ function isSafeMediaUrl(url) {
   }
 }
 
+function readCache(key) {
+  try {
+    const raw = sessionStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || Date.now() - Number(parsed.ts || 0) > CACHE_TTL_MS) return null;
+    return parsed.data;
+  } catch (_) {
+    return null;
+  }
+}
+
+function writeCache(key, data) {
+  try {
+    sessionStorage.setItem(key, JSON.stringify({ ts: Date.now(), data }));
+  } catch (_) {}
+}
+
+async function fetchJsonWithTimeout(url, options = {}) {
+  const timeoutMs = Number(options.timeoutMs || FETCH_TIMEOUT_MS);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const { timeoutMs: _t, ...fetchOpts } = options;
+    const res = await fetch(url, { signal: ctrl.signal, ...fetchOpts });
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, data };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function showToast(msg) {
   const el = document.getElementById("mp-toast");
   if (!el) return;
@@ -143,18 +179,8 @@ function persistSessionCode(code) {
   } catch (_) {}
 }
 
-function extractDriveId(rawUrl) {
-  const raw = String(rawUrl || "").trim();
-  if (!raw) return "";
-  const match =
-    raw.match(/\/file\/d\/([a-zA-Z0-9_-]{10,})/) ||
-    raw.match(/[?&]id=([a-zA-Z0-9_-]{10,})/) ||
-    raw.match(/\/d\/([a-zA-Z0-9_-]{10,})/);
-  return match ? match[1] : "";
-}
-
 function getDriveUrls(rawUrl, sizePx) {
-  const size = Number(sizePx) || 400;
+  const size = Number(sizePx) || 360;
   const raw = String(rawUrl || "").trim();
   const cacheKey = raw + "|" + String(size);
   if (driveUrlCache.has(cacheKey)) return driveUrlCache.get(cacheKey);
@@ -165,27 +191,19 @@ function getDriveUrls(rawUrl, sizePx) {
     return empty;
   }
 
-  const fileId = extractDriveId(raw);
-  if (fileId) {
-    const result = {
-      primary: "https://lh3.googleusercontent.com/d/" + fileId + "=w" + size,
-      fallback: "https://drive.google.com/thumbnail?id=" + fileId + "&sz=w" + size,
-    };
+  if (window.DriveLinkHelper && typeof window.DriveLinkHelper.buildDriveImagePair === "function") {
+    const pair = window.DriveLinkHelper.buildDriveImagePair(raw, size);
+    const result = { primary: pair.primary || "", fallback: pair.fallback || "" };
     driveUrlCache.set(cacheKey, result);
     return result;
   }
 
-  let resolved = raw;
-  if (typeof resolveDriveImageUrl === "function") {
-    resolved = String(resolveDriveImageUrl(raw) || "").trim();
-  }
-
-  if (!isSafeMediaUrl(resolved)) {
+  if (!isSafeMediaUrl(raw)) {
     driveUrlCache.set(cacheKey, empty);
     return empty;
   }
 
-  const result = { primary: resolved, fallback: "" };
+  const result = { primary: raw, fallback: "" };
   driveUrlCache.set(cacheKey, result);
   return result;
 }
@@ -288,11 +306,12 @@ function renderPromoCarousel() {
   section.classList.remove("hidden");
 
   track.innerHTML = promoItems
-    .map((p) => {
-      const urls = getDriveUrls(p.image_url, 800);
+    .map((p, idx) => {
+      const urls = getDriveUrls(p.image_url, 640);
+      const loadAttr = idx === 0 ? 'loading="eager"' : 'loading="lazy"';
       const visualHtml = urls.primary
         ? '<div class="relative w-28 sm:w-48 h-28 sm:h-36 rounded-xl overflow-hidden shrink-0 border border-stone-200/80 bg-stone-100">' +
-            '<img src="' + escapeAttr(urls.primary) + '" alt="' + escapeAttr(p.title) + '" class="w-full h-full object-cover" loading="lazy" />' +
+            '<img src="' + escapeAttr(urls.primary) + '" alt="' + escapeAttr(p.title) + '" class="w-full h-full object-cover" ' + loadAttr + ' decoding="async" />' +
           "</div>"
         : '<div class="w-24 sm:w-40 h-28 sm:h-36 rounded-xl bg-gradient-to-br from-[#7a0a0a] to-[#e60000] text-white p-3 flex flex-col justify-between shrink-0 shadow-xs">' +
             '<span class="text-[10px] font-black uppercase tracking-wider text-white/80 font-logo-serif">MEJAPASS</span>' +
@@ -371,12 +390,17 @@ function renderPromoCarousel() {
 }
 
 async function loadPromos() {
+  const cached = readCache(PROMOS_CACHE_KEY);
+  if (Array.isArray(cached) && cached.length) {
+    promoItems = cached;
+    renderPromoCarousel();
+  }
   try {
-    const res = await fetch("/api/promos");
-    if (!res.ok) return;
-    const data = await res.json();
+    const { ok, data } = await fetchJsonWithTimeout("/api/promos");
+    if (!ok) return;
     if (Array.isArray(data.promos) && data.promos.length) {
       promoItems = data.promos;
+      writeCache(PROMOS_CACHE_KEY, promoItems);
       renderPromoCarousel();
     }
   } catch (_) {}
@@ -395,6 +419,22 @@ function getCartQtyForMenu(menuId) {
   return cart
     .filter((c) => Number(c.menu_id) === Number(menuId))
     .reduce((sum, c) => sum + Number(c.qty || 0), 0);
+}
+
+function syncMenuGridBadges() {
+  const grid = document.getElementById("menu-grid");
+  if (!grid) return;
+  grid.querySelectorAll("button.menu-card-btn[data-menu-id]").forEach((btn) => {
+    if (btn.disabled) return;
+    const menuId = Number(btn.dataset.menuId);
+    const inCartQty = getCartQtyForMenu(menuId);
+    const slot = btn.querySelector("[data-menu-action-slot]");
+    if (!slot) return;
+    slot.innerHTML =
+      inCartQty > 0
+        ? '<span class="min-w-[28px] h-7 px-2 rounded-full bg-[#7a0a0a] text-white text-[11px] font-black flex items-center justify-center shadow-xs">+' + inCartQty + "</span>"
+        : '<span class="menu-add-btn w-7 h-7 rounded-full text-sm font-bold flex items-center justify-center">+</span>';
+  });
 }
 
 function unlockStaffBar() {
@@ -521,9 +561,10 @@ async function syncSessionReceiptFromServer(code) {
   const cleanCode = String(code || "").trim();
   if (!cleanCode) return null;
   try {
-    const res = await fetch("/api/sessions/" + encodeURIComponent(cleanCode) + "/receipt");
-    if (!res.ok) return null;
-    const data = await res.json();
+    const { ok, data } = await fetchJsonWithTimeout(
+      "/api/sessions/" + encodeURIComponent(cleanCode) + "/receipt"
+    );
+    if (!ok) return null;
     if (Array.isArray(data.orders)) {
       sessionOrders = data.orders.map((o) => normalizeOrderForSession(o, []));
     }
@@ -690,14 +731,22 @@ function setDrawerOpen(open) {
 }
 
 async function loadMenus() {
-  renderMenuSkeletons(6);
+  const cached = readCache(MENUS_CACHE_KEY);
+  if (Array.isArray(cached) && cached.length) {
+    allMenus = dedupeMenus(cached);
+    renderMenus();
+  } else {
+    renderMenuSkeletons(6);
+  }
+
   try {
-    const res = await fetch("/api/menus");
-    if (!res.ok) throw new Error("Gagal mengambil data menu dari server");
-    const data = await res.json();
+    const { ok, data } = await fetchJsonWithTimeout("/api/menus");
+    if (!ok) throw new Error("Gagal mengambil data menu dari server");
     allMenus = dedupeMenus(data.menus);
+    writeCache(MENUS_CACHE_KEY, allMenus);
     renderMenus();
   } catch (err) {
+    if (allMenus.length) return;
     console.error(err);
     const grid = document.getElementById("menu-grid");
     const countEl = document.getElementById("menu-count-label");
@@ -757,13 +806,13 @@ function renderMenus() {
   grid.innerHTML = filtered
     .map((m, idx) => {
       const available = Number(m.is_available) === 1;
-      const urls = getDriveUrls(m.image_url, 400);
+      const urls = getDriveUrls(m.image_url, 360);
       const safeName = escapeAttr(m.name);
       const safeCat = escapeAttr(m.category);
       const safeDesc = escapeAttr(m.description || "");
       const inCartQty = getCartQtyForMenu(m.id);
       const loadAttr = idx < 4 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
-      const delayMs = Math.min(idx * 30, 240);
+      const delayMs = Math.min(idx * 25, 200);
 
       const mediaHtml = urls.primary
         ? '<div class="menu-media-box">' +
@@ -796,7 +845,7 @@ function renderMenus() {
           "</div>" +
           '<div class="px-2.5 sm:px-3 pb-2.5 sm:pb-3 pt-1.5 flex items-center justify-between gap-2">' +
             '<span class="text-xs sm:text-sm font-black text-stone-900 whitespace-nowrap">' + formatRp(m.price) + "</span>" +
-            actionPill +
+            '<span data-menu-action-slot>' + actionPill + "</span>" +
           "</div>" +
         "</button>"
       );
@@ -812,9 +861,14 @@ function renderMenus() {
     imgEl.addEventListener("error", () => handleMenuImgError(imgEl), { once: true });
   });
 
-  grid.querySelectorAll("button.menu-card-btn[data-menu-id]").forEach((btn) => {
-    btn.addEventListener("click", () => openMenuDetail(Number(btn.dataset.menuId)));
-  });
+  if (!grid.dataset.menuBound) {
+    grid.dataset.menuBound = "1";
+    grid.addEventListener("click", (e) => {
+      const btn = e.target.closest("button.menu-card-btn[data-menu-id]");
+      if (!btn || btn.disabled) return;
+      openMenuDetail(Number(btn.dataset.menuId));
+    });
+  }
 }
 
 function openMenuDetail(menuId) {
@@ -823,7 +877,7 @@ function openMenuDetail(menuId) {
 
   detailMenuQty = 1;
   const m = selectedDetailMenu;
-  const urls = getDriveUrls(m.image_url, 800);
+  const urls = getDriveUrls(m.image_url, 640);
 
   let modal = document.getElementById("menu-detail-modal");
   if (!modal) {
@@ -917,7 +971,7 @@ function addToCart(menuId, qty, note) {
     });
   }
   renderCart();
-  renderMenus();
+  syncMenuGridBadges();
   showToast(menu.name + " masuk keranjang");
 }
 
@@ -927,7 +981,7 @@ function updateQty(idx, delta) {
   cart[i].qty += Number(delta || 0);
   if (cart[i].qty <= 0) cart.splice(i, 1);
   renderCart();
-  renderMenus();
+  syncMenuGridBadges();
 }
 
 function syncMobileCartBar(totalQty, summaryText) {
@@ -1105,7 +1159,7 @@ if (clearCartBtn) {
     openConfirmModal("Kosongkan Keranjang?", "Semua item di keranjang ini akan dihapus.", () => {
       cart = [];
       renderCart();
-      renderMenus();
+      syncMenuGridBadges();
     });
   });
 }
@@ -1228,6 +1282,7 @@ document.querySelectorAll(".pay-btn").forEach((btn) => {
 const openConfirmBtn = document.getElementById("btn-open-confirm");
 if (openConfirmBtn) {
   openConfirmBtn.addEventListener("click", () => {
+    if (isSubmittingOrder) return;
     const custEl = document.getElementById("cust-name");
     const customerName = custEl ? custEl.value.trim() : "";
     if (!customerName) {
@@ -1273,14 +1328,14 @@ if (openConfirmBtn) {
           items: submittedSnapshot,
         };
 
-        const res = await fetch("/api/orders", {
+        const { ok, data: out } = await fetchJsonWithTimeout("/api/orders", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
+          timeoutMs: 10000,
         });
 
-        const out = await res.json();
-        if (res.ok && out.order) {
+        if (ok && out.order) {
           const normalized = normalizeOrderForSession(out.order, submittedSnapshot);
           if (normalized.session_code) persistSessionCode(normalized.session_code);
 
@@ -1298,7 +1353,7 @@ if (openConfirmBtn) {
           cart = [];
           if (custEl) custEl.value = "";
           renderCart();
-          renderMenus();
+          syncMenuGridBadges();
           showToast("Pesanan berhasil dikirim!");
         } else {
           showToast(out.error || "Gagal mengirim pesanan");
@@ -1312,3 +1367,5 @@ renderPromoCarousel();
 loadPromos();
 loadMenus();
 syncExplicitSessionFromUrl();
+
+
