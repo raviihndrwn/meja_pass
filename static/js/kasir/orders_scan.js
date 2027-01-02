@@ -321,12 +321,15 @@
     isConfirmingOrder = true;
 
     const btn = $("btn-detail-confirm-paid");
+    const prevBtnText = btn?.textContent || "Konfirmasi LUNAS & Kirim Dapur";
     if (btn) {
       btn.disabled = true;
       btn.textContent = "Memproses...";
     }
 
-    const prevOrders = [...getNormalizedOrders()];
+    const prevOrders = getNormalizedOrders().map((o) => ({ ...o }));
+    const prevSelectedId = state.selectedOrderId;
+    state.selectedOrderId = Number(orderId);
     state.orders = prevOrders.map((o) =>
       Number(o.id) === Number(orderId)
         ? { ...o, payment_status: "paid", kitchen_status: "queued" }
@@ -342,12 +345,19 @@
       });
       showToast("Pembayaran dikonfirmasi LUNAS & diteruskan ke dapur.", "success");
       await refreshOrdersFast({ forceRender: true });
+      await window.KasirMenusParkiran?.loadTables?.().catch(() => {});
     } catch (err) {
       state.orders = prevOrders;
+      state.selectedOrderId = prevSelectedId;
       renderMetrics();
       renderOrders();
       showToast(err.message || "Gagal konfirmasi pembayaran.", "error");
     } finally {
+      const currentBtn = $("btn-detail-confirm-paid");
+      if (currentBtn) {
+        currentBtn.disabled = false;
+        currentBtn.textContent = prevBtnText;
+      }
       isConfirmingOrder = false;
     }
   }
@@ -389,12 +399,15 @@
     if (!sel) return;
     const uniqueMenus = dedupeMenus(state.menus);
     const source = uniqueMenus.filter(isMenuAvailable);
-    sel.innerHTML = (source.length ? source : uniqueMenus)
-      .map(
-        (m) =>
-          `<option value="${Number(m.id)}">${escapeHtml(m.name)} — ${formatRp(m.price)}</option>`
-      )
-      .join("");
+    const list = source.length ? source : uniqueMenus;
+    sel.innerHTML = list.length
+      ? list
+          .map(
+            (m) =>
+              `<option value="${Number(m.id)}">${escapeHtml(m.name)} — ${formatRp(m.price)}</option>`
+          )
+          .join("")
+      : `<option value="">Menu belum tersedia</option>`;
   }
 
   async function inspectScannedTableStatus(tableNo) {
@@ -614,12 +627,14 @@
       if (e.target === manualModal) closeManualModal();
     });
 
-    $("manual-order-form")?.addEventListener("submit", async (e) => {
+    const manualForm = $("manual-order-form");
+    manualForm?.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (isSubmittingManualOrder) return;
 
-      const submitBtn = e.currentTarget.querySelector('button[type="submit"]');
-      const tableNo = Number($("mo-table")?.value || 1);
+      const formEl = manualForm || e.currentTarget;
+      const submitBtn = formEl?.querySelector('button[type="submit"]');
+      const tableNo = Math.min(30, Math.max(1, Number($("mo-table")?.value || 1)));
       const payMethod = $("mo-pay")?.value || "kasir";
       const customerName = ($("mo-customer")?.value || "").trim();
       const menuId = Number($("mo-menu-item")?.value || 0);
@@ -638,7 +653,7 @@
       }
 
       try {
-        await apiRequest("/api/orders", {
+        const created = await apiRequest("/api/orders", {
           method: "POST",
           body: JSON.stringify({
             table_number: tableNo,
@@ -656,10 +671,18 @@
             ],
           }),
         });
-        e.currentTarget.reset();
+        const newOrderId = created?.order?.id ?? created?.id ?? null;
+        if (newOrderId) state.selectedOrderId = Number(newOrderId);
+
+        formEl?.reset();
+        if ($("mo-table")) $("mo-table").value = "1";
+        if ($("mo-pay")) $("mo-pay").value = "kasir";
+        if ($("mo-qty")) $("mo-qty").value = "1";
+        if ($("mo-status")) $("mo-status").value = "paid";
         closeManualModal();
         showToast("Order manual kasir berhasil disimpan.", "success");
         await refreshOrdersFast({ forceRender: true });
+        await window.KasirMenusParkiran?.loadTables?.().catch(() => {});
       } catch (err) {
         showToast(err.message || "Gagal menyimpan order manual.", "error");
       } finally {
