@@ -15,109 +15,170 @@
       linear-gradient(155deg, #6e0b0b 0%, #480505 100%);
     background-size: 18px 18px, 100% 100%;
   }
+  .font-logo-serif {
+    font-family: "Tiro Gurmukhi", Georgia, serif;
+    font-weight: 400;
+    font-style: normal;
+    letter-spacing: 0.01em;
+  }
   .bg-maroon-active { background-color: #7a0a0a; }
   .bg-maroon-active:hover { background-color: #5b0606; }
   .bg-brand-red { background-color: #e60000; }
   .bg-brand-red:hover { background-color: #c20000; }
   .text-brand-red { color: #e60000; }
   .text-maroon { color: #7a0a0a; }
-  .fade-in { animation: kasirFadeIn 0.2s ease-out; }
-  @keyframes kasirFadeIn {
-    from { opacity: 0; transform: translateY(4px); }
+
+  @keyframes kasirFadeUp {
+    from { opacity: 0; transform: translateY(10px); }
     to { opacity: 1; transform: translateY(0); }
   }
+  @keyframes kasirPanelIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes kasirModalPop {
+    from { opacity: 0; transform: scale(0.96) translateY(6px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .fade-in { animation: kasirPanelIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .load-stagger-1 { animation: kasirFadeUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.02s both; }
+  .load-stagger-2 { animation: kasirFadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both; }
+  .load-stagger-3 { animation: kasirFadeUp 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both; }
+  .load-stagger-4 { animation: kasirFadeUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both; }
+  .modal-card-anim { animation: kasirModalPop 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .metric-card { transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease; }
+  .metric-card:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(15, 23, 42, 0.06); }
+  .ws-tab { transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease; }
+  .ws-tab:active { transform: scale(0.98); }
+  .btn-press { transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease; }
+  .btn-press:active { transform: scale(0.97); }
 </style>
 
 <div id="top" class="min-h-screen kasir-bg text-slate-900 flex flex-col justify-between">
   <!-- 1. NAVBAR ATAS STICKY -->
-  <header class="sticky top-0 z-30 w-full px-3 sm:px-6 lg:px-8 pt-3">
+  <header class="sticky top-0 z-30 w-full px-3 sm:px-6 lg:px-8 pt-3 load-stagger-1">
     <nav class="mx-auto w-full max-w-[1440px] rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-md px-4 sm:px-6 py-3 shadow-[0_6px_24px_rgba(15,23,42,0.05)]">
-      <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <a href="#top" class="flex items-center gap-2.5 group">
-              <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-red text-xl font-black text-white shadow-sm transition group-hover:scale-105">
-                M
-              </span>
-              <div>
-                <div class="flex items-center gap-2">
-                  <span class="text-2xl font-black tracking-tight text-slate-950 leading-none">
-                    MEJA<span class="text-brand-red">PASS</span>
-                  </span>
-                  <span class="rounded-md bg-[#7a0a0a] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
-                    ADMIN KASIR
-                  </span>
-                </div>
-                <p id="navbar-store-subtitle" class="mt-0.5 text-[11px] font-semibold text-slate-500">
-                  MEJAPASS Kedai &bull; <span id="dash-admin-name" class="font-bold text-slate-800">{{ (staff.email if staff and staff.email) or admin_name or "aditiyaravi@gmail.com" }}</span>
-                </p>
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <a href="#top" class="flex items-center gap-2.5 group min-w-0">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-red font-logo-serif text-xl text-white shadow-sm transition duration-200 group-hover:scale-105 leading-none">
+              M
+            </span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-logo-serif text-xl sm:text-2xl text-slate-950 leading-none">
+                  MEJA<span class="text-brand-red">PASS</span>
+                </span>
+                <span class="rounded-md bg-[#7a0a0a] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
+                  ADMIN KASIR
+                </span>
               </div>
-            </a>
-          </div>
-
-          <span class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-bold text-slate-700">
-            <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
-            Cloud Turso Aktif
-          </span>
+              <p id="navbar-store-subtitle" class="mt-0.5 text-[11px] font-semibold text-slate-500 truncate">
+                MEJAPASS Kedai &bull; <span id="dash-admin-name" class="font-bold text-slate-800">{{ (staff.email if staff and staff.email) or admin_name or "aditiyaravi@gmail.com" }}</span>
+              </p>
+            </div>
+          </a>
         </div>
 
-        <!-- Tombol Navigasi Cepat Navbar & Logout -->
-        <div class="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            id="nav-btn-parkiran"
-            onclick="switchWorkspaceTab('parkiran')"
-            class="nav-quick-btn inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-extrabold text-slate-700 transition hover:border-red-200 hover:bg-red-50 hover:text-maroon cursor-pointer"
-          >
+        <div class="hidden xl:flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-bold text-slate-700 mr-1">
+            <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            Cloud Turso Aktif
+          </span>
+
+          <button type="button" id="nav-btn-parkiran" onclick="switchWorkspaceTab('parkiran')" class="nav-quick-btn btn-press inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-extrabold text-slate-700 hover:border-red-200 hover:bg-red-50 hover:text-maroon cursor-pointer">
             <span>Layar Depan (Parkiran)</span>
           </button>
 
           {% if staff and staff.role == 'owner' %}
-          <a href="/lapangan" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-extrabold text-slate-700 transition hover:border-red-200 hover:bg-red-50 hover:text-maroon">
+          <a href="/lapangan" class="btn-press inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-extrabold text-slate-700 hover:border-red-200 hover:bg-red-50 hover:text-maroon">
             <span>Panel Lapangan</span>
           </a>
-          <a href="/dapur" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-extrabold text-slate-700 transition hover:border-red-200 hover:bg-red-50 hover:text-maroon">
+          <a href="/dapur" class="btn-press inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-extrabold text-slate-700 hover:border-red-200 hover:bg-red-50 hover:text-maroon">
             <span>Display Dapur</span>
           </a>
           {% endif %}
 
           {% if staff and staff.role in ['owner', 'kepala_admin'] %}
-          <a href="{{ url_for('pages.admin_pengaturan_page') }}" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-extrabold text-slate-700 transition hover:border-red-200 hover:bg-red-50 hover:text-maroon">
+          <a href="{{ url_for('pages.admin_pengaturan_page') }}" class="btn-press inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-extrabold text-slate-700 hover:border-red-200 hover:bg-red-50 hover:text-maroon">
             <span>Pengaturan</span>
           </a>
           {% endif %}
 
-          <button
-            type="button"
-            id="btn-open-logout-modal"
-            class="inline-flex items-center gap-1.5 rounded-xl bg-[#7a0a0a] hover:bg-[#480505] px-4 py-2 text-xs font-extrabold text-white shadow-xs transition cursor-pointer"
-          >
+          <button type="button" id="btn-open-logout-modal" class="btn-press inline-flex items-center gap-1.5 rounded-xl bg-[#7a0a0a] hover:bg-[#480505] px-4 py-2 text-xs font-extrabold text-white shadow-xs cursor-pointer">
             <span>Logout</span>
           </button>
         </div>
+
+        <button type="button" id="btn-mobile-menu" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="mobile-nav-drawer" class="xl:hidden btn-press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-800 hover:bg-red-50 hover:text-maroon cursor-pointer">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
       </div>
     </nav>
   </header>
 
+  <!-- DRAWER HAMBURGER MOBILE -->
+  <div id="mobile-nav-backdrop" class="fixed inset-0 z-40 hidden bg-slate-950/50 backdrop-blur-xs transition-opacity duration-200 xl:hidden"></div>
+  <aside id="mobile-nav-drawer" aria-label="Menu Navigasi Mobile" class="fixed top-0 right-0 z-50 h-full w-80 max-w-[85vw] translate-x-full bg-white shadow-2xl border-l border-slate-200 transition-transform duration-300 ease-out flex flex-col justify-between xl:hidden">
+    <div class="p-4 space-y-5 overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div>
+          <span class="font-logo-serif text-lg text-slate-950">MEJA<span class="text-brand-red">PASS</span></span>
+          <div class="mt-0.5 inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700">
+            <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+            Cloud Turso Aktif
+          </div>
+        </div>
+        <button type="button" id="btn-close-mobile-menu" aria-label="Tutup menu navigasi" class="btn-press rounded-xl bg-slate-100 hover:bg-slate-200 px-3 py-1.5 text-xs font-extrabold text-slate-700 cursor-pointer">&#10005;</button>
+      </div>
+
+      <div class="space-y-1.5">
+        <p class="px-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Tab Workspace</p>
+        <button type="button" data-mobile-tab="orders" class="mobile-ws-btn btn-press w-full rounded-xl px-3.5 py-2.5 text-left text-xs font-extrabold text-slate-700 hover:bg-slate-100 cursor-pointer">Antrean &amp; Verifikasi Bayar</button>
+        <button type="button" data-mobile-tab="scan-nota" class="mobile-ws-btn btn-press w-full rounded-xl px-3.5 py-2.5 text-left text-xs font-extrabold text-slate-700 hover:bg-slate-100 cursor-pointer">Scan Nota</button>
+        <button type="button" data-mobile-tab="menus" class="mobile-ws-btn btn-press w-full rounded-xl px-3.5 py-2.5 text-left text-xs font-extrabold text-slate-700 hover:bg-slate-100 cursor-pointer">Kelola Katalog &amp; Stok</button>
+        <button type="button" data-mobile-tab="tables" class="mobile-ws-btn btn-press w-full rounded-xl px-3.5 py-2.5 text-left text-xs font-extrabold text-slate-700 hover:bg-slate-100 cursor-pointer">Pantauan Meja 01–30</button>
+        <button type="button" data-mobile-tab="promos" class="mobile-ws-btn btn-press w-full rounded-xl px-3.5 py-2.5 text-left text-xs font-extrabold text-slate-700 hover:bg-slate-100 cursor-pointer">Banner Promo</button>
+        <button type="button" data-mobile-tab="parkiran" class="mobile-ws-btn btn-press w-full rounded-xl px-3.5 py-2.5 text-left text-xs font-extrabold text-slate-700 hover:bg-slate-100 cursor-pointer">Layar Depan (Parkiran)</button>
+      </div>
+
+      <div class="space-y-1.5 border-t border-slate-200 pt-4">
+        <p class="px-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Halaman &amp; Panel</p>
+        {% if staff and staff.role == 'owner' %}
+        <a href="/lapangan" class="btn-press block rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-extrabold text-slate-700 hover:bg-red-50 hover:text-maroon">Panel Lapangan</a>
+        <a href="/dapur" class="btn-press block rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-extrabold text-slate-700 hover:bg-red-50 hover:text-maroon">Display Dapur</a>
+        {% endif %}
+        {% if staff and staff.role in ['owner', 'kepala_admin'] %}
+        <a href="{{ url_for('pages.admin_pengaturan_page') }}" class="btn-press block rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-extrabold text-slate-700 hover:bg-red-50 hover:text-maroon">Pengaturan</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="border-t border-slate-200 p-4">
+      <button type="button" id="btn-mobile-logout" class="btn-press w-full rounded-xl bg-[#7a0a0a] hover:bg-[#480505] py-2.5 text-xs font-extrabold text-white cursor-pointer">Logout</button>
+    </div>
+  </aside>
+
   <!-- KONTEN UTAMA -->
   <main class="mx-auto w-full max-w-[1440px] flex-1 px-3 sm:px-6 lg:px-8 py-5 space-y-5">
-    <!-- 2. 4 KARTU RINGKASAN METRIK (SERAGAM & TIDAK BERISIK) -->
-    <section aria-label="Ringkasan Metrik Operasional" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-      <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_6px_20px_rgba(15,23,42,0.03)]">
+    <!-- 2. 4 KARTU RINGKASAN METRIK -->
+    <section aria-label="Ringkasan Metrik Operasional" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 load-stagger-2">
+      <div class="metric-card rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_6px_20px_rgba(15,23,42,0.03)]">
         <div class="flex items-center justify-between">
           <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Meja Kosong</p>
           <span class="h-2 w-2 rounded-full bg-slate-400"></span>
         </div>
         <div class="mt-2.5 flex items-baseline gap-1.5">
           <span id="metric-empty-tables" class="text-3xl font-extrabold text-slate-950">0</span>
-          <span class="text-lg font-bold text-slate-400">/ 0</span>
+          <span class="text-lg font-bold text-slate-400">/ <span id="metric-total-tables">0</span></span>
         </div>
-        <p class="mt-1.5 text-xs font-medium text-slate-500">
-          <span id="metric-occupied-tables" class="font-bold text-slate-800">0 meja</span> sedang aktif
-        </p>
+        <p class="mt-1.5 text-xs font-medium text-slate-500"><span id="metric-occupied-tables" class="font-bold text-slate-800">0 meja</span> sedang aktif</p>
       </div>
 
-      <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_6px_20px_rgba(15,23,42,0.03)]">
+      <div class="metric-card rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_6px_20px_rgba(15,23,42,0.03)]">
         <div class="flex items-center justify-between">
           <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Total Menu Aktif</p>
           <span class="h-2 w-2 rounded-full bg-[#7a0a0a]"></span>
@@ -126,12 +187,10 @@
           <span id="metric-active-menus" class="text-3xl font-extrabold text-slate-950">0</span>
           <span class="text-xs font-semibold text-slate-500">menu tersedia</span>
         </div>
-        <p class="mt-1.5 text-xs font-medium text-slate-500">
-          <span id="metric-soldout-menus" class="font-bold text-slate-800">0 menu</span> ditandai habis
-        </p>
+        <p class="mt-1.5 text-xs font-medium text-slate-500"><span id="metric-soldout-menus" class="font-bold text-slate-800">0 menu</span> ditandai habis</p>
       </div>
 
-      <div class="rounded-2xl border border-slate-200/90 border-b-2 border-b-rose-500/75 bg-white p-5 shadow-[0_6px_20px_rgba(15,23,42,0.03)]">
+      <div class="metric-card rounded-2xl border border-slate-200/90 border-b-2 border-b-rose-500/75 bg-white p-5 shadow-[0_6px_20px_rgba(15,23,42,0.03)]">
         <div class="flex items-center justify-between">
           <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Menunggu Bayar</p>
           <span class="rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-extrabold text-rose-700">Pending</span>
@@ -140,12 +199,10 @@
           <span id="metric-pending-orders" class="text-3xl font-extrabold text-slate-950">0</span>
           <span class="text-xs font-semibold text-slate-500">pesanan</span>
         </div>
-        <p class="mt-1.5 text-xs font-medium text-slate-500">
-          Tertunda: <span id="metric-pending-amount" class="font-bold text-slate-800">Rp 0</span>
-        </p>
+        <p class="mt-1.5 text-xs font-medium text-slate-500">Tertunda: <span id="metric-pending-amount" class="font-bold text-slate-800">Rp 0</span></p>
       </div>
 
-      <div class="rounded-2xl border border-slate-200/90 border-b-2 border-b-emerald-600/75 bg-white p-5 shadow-[0_6px_20px_rgba(15,23,42,0.03)]">
+      <div class="metric-card rounded-2xl border border-slate-200/90 border-b-2 border-b-emerald-600/75 bg-white p-5 shadow-[0_6px_20px_rgba(15,23,42,0.03)]">
         <div class="flex items-center justify-between">
           <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Lunas / Dapur</p>
           <span class="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700">Lunas</span>
@@ -154,32 +211,27 @@
           <span id="metric-paid-orders" class="text-3xl font-extrabold text-slate-950">0</span>
           <span class="text-xs font-semibold text-slate-500">tiket dapur</span>
         </div>
-        <p class="mt-1.5 text-xs font-medium text-slate-500">
-          Omzet shift: <span id="metric-paid-revenue" class="font-bold text-emerald-700">Rp 0</span>
-        </p>
+        <p class="mt-1.5 text-xs font-medium text-slate-500">Omzet shift: <span id="metric-paid-revenue" class="font-bold text-emerald-700">Rp 0</span></p>
       </div>
     </section>
 
     <!-- 3. PANEL WORKSPACE UTAMA -->
-    <section class="rounded-[24px] border border-slate-200/90 bg-white shadow-[0_12px_36px_rgba(15,23,42,0.05)] overflow-hidden">
-      <!-- Bar Tab Kerja -->
+    <section class="load-stagger-3 rounded-[24px] border border-slate-200/90 bg-white shadow-[0_12px_36px_rgba(15,23,42,0.05)] overflow-hidden">
       <div class="border-b border-slate-200/90 bg-slate-50/80 px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <div role="tablist" aria-label="Tab Kerja Admin Kasir" class="flex flex-wrap items-center gap-1.5 rounded-xl bg-slate-200/70 p-1">
-          <button type="button" role="tab" data-workspace-tab="orders" class="ws-tab rounded-lg px-3.5 py-2 text-xs font-extrabold transition cursor-pointer">
-            Antrean &amp; Verifikasi Bayar
+        <div class="flex items-center justify-between gap-2 lg:hidden">
+          <button type="button" id="btn-mobile-tab-picker" class="btn-press flex-1 inline-flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-extrabold text-slate-800 cursor-pointer">
+            <span id="mobile-active-tab-label">Antrean &amp; Verifikasi Bayar</span>
+            <span class="text-slate-400">&#9776;</span>
           </button>
-          <button type="button" role="tab" data-workspace-tab="scan-nota" class="ws-tab rounded-lg px-3.5 py-2 text-xs font-extrabold transition cursor-pointer">
-            Scan Nota
-          </button>
-          <button type="button" role="tab" data-workspace-tab="menus" class="ws-tab rounded-lg px-3.5 py-2 text-xs font-extrabold transition cursor-pointer">
-            Kelola Katalog &amp; Stok
-          </button>
-          <button type="button" role="tab" data-workspace-tab="tables" class="ws-tab rounded-lg px-3.5 py-2 text-xs font-extrabold transition cursor-pointer">
-            Pantauan Meja 01–30
-          </button>
-          <button type="button" role="tab" data-workspace-tab="parkiran" class="ws-tab rounded-lg px-3.5 py-2 text-xs font-extrabold transition cursor-pointer">
-            Layar Depan (Parkiran)
-          </button>
+        </div>
+
+        <div role="tablist" aria-label="Tab Kerja Admin Kasir" class="hidden lg:flex flex-wrap items-center gap-1.5 rounded-xl bg-slate-200/70 p-1">
+          <button type="button" role="tab" data-workspace-tab="orders" aria-selected="true" class="ws-tab rounded-lg px-3.5 py-2 text-xs font-extrabold cursor-pointer">Antrean &amp; Verifikasi Bayar</button>
+          <button type="button" role="tab" data-workspace-tab="scan-nota" aria-selected="false" class="ws-tab rounded-lg px-3.5 py-2 text-xs font-extrabold cursor-pointer">Scan Nota</button>
+          <button type="button" role="tab" data-workspace-tab="menus" aria-selected="false" class="ws-tab rounded-lg px-3.5 py-2 text-xs font-extrabold cursor-pointer">Kelola Katalog &amp; Stok</button>
+          <button type="button" role="tab" data-workspace-tab="tables" aria-selected="false" class="ws-tab rounded-lg px-3.5 py-2 text-xs font-extrabold cursor-pointer">Pantauan Meja 01–30</button>
+          <button type="button" role="tab" data-workspace-tab="promos" aria-selected="false" class="ws-tab rounded-lg px-3.5 py-2 text-xs font-extrabold cursor-pointer">Banner Promo</button>
+          <button type="button" role="tab" data-workspace-tab="parkiran" aria-selected="false" class="ws-tab rounded-lg px-3.5 py-2 text-xs font-extrabold cursor-pointer">Layar Depan (Parkiran)</button>
         </div>
 
         <div class="text-xs font-medium text-slate-600 flex items-center gap-2">
@@ -192,31 +244,20 @@
       <div id="panel-orders" class="ws-panel fade-in p-4 sm:p-6 space-y-5">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" data-order-filter="all" class="order-filter-btn rounded-full px-4 py-1.5 text-xs font-extrabold transition cursor-pointer">Semua</button>
-            <button type="button" data-order-filter="pending" class="order-filter-btn rounded-full px-4 py-1.5 text-xs font-extrabold transition cursor-pointer">Menunggu Bayar</button>
-            <button type="button" data-order-filter="paid" class="order-filter-btn rounded-full px-4 py-1.5 text-xs font-extrabold transition cursor-pointer">Lunas</button>
+            <button type="button" data-order-filter="all" class="order-filter-btn btn-press rounded-full px-4 py-1.5 text-xs font-extrabold cursor-pointer">Semua</button>
+            <button type="button" data-order-filter="pending" class="order-filter-btn btn-press rounded-full px-4 py-1.5 text-xs font-extrabold cursor-pointer">Menunggu Bayar</button>
+            <button type="button" data-order-filter="paid" class="order-filter-btn btn-press rounded-full px-4 py-1.5 text-xs font-extrabold cursor-pointer">Lunas</button>
           </div>
 
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-            <input
-              id="order-search-input"
-              type="text"
-              placeholder="Cari invoice, meja, atau nama pemesan..."
-              class="w-full sm:w-72 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-800 placeholder-slate-400 focus:border-[#7a0a0a] focus:bg-white focus:outline-none"
-            />
-            <button
-              type="button"
-              id="btn-open-manual-order"
-              class="rounded-xl bg-brand-red px-4 py-2 text-xs font-extrabold text-white shadow-xs transition cursor-pointer whitespace-nowrap"
-            >
-              + Order Manual Kasir
-            </button>
+            <input id="order-search-input" type="text" placeholder="Cari invoice, meja, atau nama pemesan..." class="w-full sm:w-72 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-800 placeholder-slate-400 transition focus:border-[#7a0a0a] focus:bg-white focus:outline-none" />
+            <button type="button" id="btn-open-manual-order" class="btn-press rounded-xl bg-brand-red px-4 py-2 text-xs font-extrabold text-white shadow-xs cursor-pointer whitespace-nowrap">+ Order Manual Kasir</button>
           </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <div id="orders-list-container" class="lg:col-span-7 space-y-3"></div>
-          <aside id="order-detail-panel" class="lg:col-span-5 rounded-2xl border border-slate-200 bg-slate-50/70 p-5 sm:p-6 space-y-4 sticky top-24"></aside>
+          <aside id="order-detail-panel" class="lg:col-span-5 rounded-2xl border border-slate-200 bg-slate-50/70 p-5 sm:p-6 space-y-4 sticky top-24 transition-all duration-200"></aside>
         </div>
       </div>
 
@@ -232,22 +273,14 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="font-extrabold text-slate-900">1. Foto / Kamera Nota</span>
               <div class="flex items-center gap-2">
-                <label for="scan-nota-file" class="cursor-pointer rounded-xl bg-[#7a0a0a] hover:bg-[#5b0606] px-3 py-1.5 text-[11px] font-extrabold text-white transition">
-                  Pilih / Foto Nota
-                </label>
-                <button type="button" id="btn-toggle-webcam" class="rounded-xl border border-slate-300 bg-white hover:bg-slate-100 px-3 py-1.5 text-[11px] font-extrabold text-slate-800 transition cursor-pointer">
-                  Kamera Live
-                </button>
+                <label for="scan-nota-file" class="btn-press cursor-pointer rounded-xl bg-[#7a0a0a] hover:bg-[#5b0606] px-3 py-1.5 text-[11px] font-extrabold text-white">Pilih / Foto Nota</label>
+                <button type="button" id="btn-toggle-webcam" class="btn-press rounded-xl border border-slate-300 bg-white hover:bg-slate-100 px-3 py-1.5 text-[11px] font-extrabold text-slate-800 cursor-pointer">Kamera Live</button>
               </div>
               <input id="scan-nota-file" type="file" accept="image/*" capture="environment" class="hidden" />
             </div>
-
             <video id="scan-nota-video" class="hidden w-full rounded-xl bg-slate-900 max-h-60 object-cover" autoplay playsinline></video>
             <canvas id="scan-nota-canvas" class="hidden"></canvas>
-            <button type="button" id="btn-capture-webcam" class="hidden w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 py-2 text-xs font-extrabold text-white cursor-pointer">
-              Ambil Jepretan Nota
-            </button>
-
+            <button type="button" id="btn-capture-webcam" class="btn-press hidden w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 py-2 text-xs font-extrabold text-white cursor-pointer">Ambil Jepretan Nota</button>
             <div id="scan-nota-preview-wrap" class="hidden space-y-2">
               <img id="scan-nota-preview-img" alt="Pratinjau Nota" class="w-full max-h-60 object-contain rounded-xl border border-slate-200 bg-white" />
               <div class="flex items-center justify-between text-[11px] text-slate-500 font-semibold">
@@ -255,7 +288,6 @@
                 <button type="button" id="btn-clear-nota-img" class="text-brand-red font-extrabold underline cursor-pointer">Hapus Foto</button>
               </div>
             </div>
-
             <div id="scan-nota-empty-box" class="rounded-2xl bg-white border border-slate-200/80 py-9 px-4 text-center text-slate-400 font-semibold">
               Belum ada foto nota dipilih. Unggah foto nota atau klik <b>Kamera Live</b>.
             </div>
@@ -263,40 +295,32 @@
 
           <div class="lg:col-span-6 rounded-2xl border border-slate-200 bg-slate-50/80 p-4 sm:p-5 space-y-4">
             <div class="font-extrabold text-slate-900">2. Pencocokan Order &amp; Konfirmasi Lunas</div>
-
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label for="scan-order-id" class="block text-[11px] font-bold text-slate-700 mb-1">ID / Kode Order / Invoice</label>
-                <input id="scan-order-id" type="text" placeholder="Contoh: 202 atau INV-..." class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold focus:border-[#7a0a0a] focus:outline-none" />
+                <input id="scan-order-id" type="text" placeholder="Contoh: 202 atau INV-..." class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold transition focus:border-[#7a0a0a] focus:outline-none" />
               </div>
               <div>
                 <label for="scan-table-no" class="block text-[11px] font-bold text-slate-700 mb-1">Nomor Meja</label>
-                <input id="scan-table-no" type="number" min="1" max="30" placeholder="Contoh: 4" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold focus:border-[#7a0a0a] focus:outline-none" />
+                <input id="scan-table-no" type="number" min="1" max="30" placeholder="Contoh: 4" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold transition focus:border-[#7a0a0a] focus:outline-none" />
               </div>
             </div>
-
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label for="scan-nominal" class="block text-[11px] font-bold text-slate-700 mb-1">Nominal di Nota (Rp)</label>
-                <input id="scan-nominal" type="number" min="0" placeholder="Contoh: 39000" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold focus:border-[#7a0a0a] focus:outline-none" />
+                <input id="scan-nominal" type="number" min="0" placeholder="Contoh: 39000" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold transition focus:border-[#7a0a0a] focus:outline-none" />
               </div>
               <div>
                 <label for="scan-catatan" class="block text-[11px] font-bold text-slate-700 mb-1">Catatan Kasir</label>
-                <input id="scan-catatan" type="text" placeholder="Contoh: Tunai pas / QRIS masuk" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold focus:border-[#7a0a0a] focus:outline-none" />
+                <input id="scan-catatan" type="text" placeholder="Contoh: Tunai pas / QRIS masuk" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold transition focus:border-[#7a0a0a] focus:outline-none" />
               </div>
             </div>
-
             <div id="scan-match-result" class="rounded-xl border border-slate-200 bg-white p-3 text-slate-600 font-semibold">
               Masukkan ID/Invoice Order atau Nomor Meja lalu klik <strong>Cari Order</strong>.
             </div>
-
             <div class="flex flex-wrap items-center gap-2.5 pt-1">
-              <button type="button" id="btn-find-order-from-scan" class="rounded-xl border border-slate-300 bg-white hover:bg-slate-100 px-4 py-2.5 text-xs font-extrabold text-slate-800 transition cursor-pointer">
-                Cari Order
-              </button>
-              <button type="button" id="btn-confirm-scanned-order" class="rounded-xl bg-brand-red px-4 py-2.5 text-xs font-extrabold text-white shadow-xs transition cursor-pointer">
-                Tandai Lunas &amp; Kirim ke Dapur
-              </button>
+              <button type="button" id="btn-find-order-from-scan" class="btn-press rounded-xl border border-slate-300 bg-white hover:bg-slate-100 px-4 py-2.5 text-xs font-extrabold text-slate-800 cursor-pointer">Cari Order</button>
+              <button type="button" id="btn-confirm-scanned-order" class="btn-press rounded-xl bg-brand-red px-4 py-2.5 text-xs font-extrabold text-white shadow-xs cursor-pointer">Tandai Lunas &amp; Kirim ke Dapur</button>
             </div>
           </div>
         </div>
@@ -306,51 +330,43 @@
       <div id="panel-menus" class="ws-panel hidden fade-in p-4 sm:p-6 space-y-5">
         <form id="add-menu-form" class="rounded-2xl border border-slate-200 bg-slate-50/90 p-4 sm:p-5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-sm font-extrabold text-slate-900">Tambah Menu Baru</h3>
+            <h3 class="text-sm font-extrabold text-slate-900">Tambah Menu / Paket Baru</h3>
             <span class="text-[11px] font-bold text-maroon">Tersedia/Habis, Harga &amp; Link Foto Google Drive</span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
             <div class="lg:col-span-3">
               <label class="block text-[11px] font-bold text-slate-600 mb-1">Nama Menu *</label>
-              <input id="new-menu-name" type="text" required placeholder="Contoh: Ayam Geprek" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold" />
+              <input id="new-menu-name" type="text" required placeholder="Contoh: Ayam Geprek / Paket Berdua" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold" />
             </div>
-
             <div class="lg:col-span-2">
               <label class="block text-[11px] font-bold text-slate-600 mb-1">Kategori *</label>
               <select id="new-menu-cat" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold">
                 <option value="Makanan">Makanan</option>
                 <option value="Minuman">Minuman</option>
                 <option value="Cemilan">Cemilan</option>
+                <option value="Paket">Paket</option>
               </select>
             </div>
-
             <div class="lg:col-span-2">
               <label class="block text-[11px] font-bold text-slate-600 mb-1">Harga (Rp) *</label>
               <input id="new-menu-price" type="number" min="500" step="500" required placeholder="12000" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold" />
             </div>
-
             <div class="lg:col-span-3">
               <label class="block text-[11px] font-bold text-slate-600 mb-1">Link Foto Google Drive</label>
               <input id="new-menu-drive" type="url" placeholder="https://drive.google.com/file/d/..." class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium" />
             </div>
-
             <div class="lg:col-span-2 flex items-end">
-              <button type="submit" class="w-full rounded-xl bg-maroon-active py-2 px-4 text-xs font-extrabold text-white cursor-pointer">
-                + Simpan Menu
-              </button>
+              <button type="submit" class="btn-press w-full rounded-xl bg-maroon-active py-2 px-4 text-xs font-extrabold text-white cursor-pointer">+ Simpan Menu</button>
             </div>
-
             <div class="lg:col-span-12">
               <label class="block text-[11px] font-bold text-slate-600 mb-1">Deskripsi Menu</label>
               <textarea id="new-menu-description" rows="2" placeholder="Ceritakan bahan dan keunikan menu..." class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium"></textarea>
             </div>
-
             <div class="lg:col-span-4">
               <label class="block text-[11px] font-bold text-slate-600 mb-1">Rasa</label>
               <input id="new-menu-taste" type="text" placeholder="Contoh: Gurih, pedas, manis" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium" />
             </div>
-
             <div class="lg:col-span-4">
               <label class="block text-[11px] font-bold text-slate-600 mb-1">Tekstur</label>
               <input id="new-menu-texture" type="text" placeholder="Contoh: Renyah di luar, lembut di dalam" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium" />
@@ -360,17 +376,13 @@
 
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" data-menu-cat="Semua" class="menu-cat-btn rounded-full px-3.5 py-1.5 text-xs font-extrabold cursor-pointer">Semua</button>
-            <button type="button" data-menu-cat="Makanan" class="menu-cat-btn rounded-full px-3.5 py-1.5 text-xs font-extrabold cursor-pointer">Makanan</button>
-            <button type="button" data-menu-cat="Minuman" class="menu-cat-btn rounded-full px-3.5 py-1.5 text-xs font-extrabold cursor-pointer">Minuman</button>
-            <button type="button" data-menu-cat="Cemilan" class="menu-cat-btn rounded-full px-3.5 py-1.5 text-xs font-extrabold cursor-pointer">Cemilan</button>
+            <button type="button" data-menu-cat="Semua" class="menu-cat-btn btn-press rounded-full px-3.5 py-1.5 text-xs font-extrabold cursor-pointer">Semua</button>
+            <button type="button" data-menu-cat="Paket" class="menu-cat-btn btn-press rounded-full px-3.5 py-1.5 text-xs font-extrabold cursor-pointer">Paket</button>
+            <button type="button" data-menu-cat="Makanan" class="menu-cat-btn btn-press rounded-full px-3.5 py-1.5 text-xs font-extrabold cursor-pointer">Makanan</button>
+            <button type="button" data-menu-cat="Minuman" class="menu-cat-btn btn-press rounded-full px-3.5 py-1.5 text-xs font-extrabold cursor-pointer">Minuman</button>
+            <button type="button" data-menu-cat="Cemilan" class="menu-cat-btn btn-press rounded-full px-3.5 py-1.5 text-xs font-extrabold cursor-pointer">Cemilan</button>
           </div>
-          <input
-            id="menu-search-input"
-            type="text"
-            placeholder="Cari menu..."
-            class="w-full sm:w-64 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold focus:border-[#7a0a0a] focus:bg-white focus:outline-none"
-          />
+          <input id="menu-search-input" type="text" placeholder="Cari menu..." class="w-full sm:w-64 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold transition focus:border-[#7a0a0a] focus:bg-white focus:outline-none" />
         </div>
 
         <div class="overflow-x-auto rounded-2xl border border-slate-200">
@@ -383,6 +395,7 @@
                 <th class="py-3 px-4">Harga (Rp)</th>
                 <th class="py-3 px-4">Link Foto Google Drive</th>
                 <th class="py-3 px-4 text-center">Stok</th>
+                <th class="py-3 px-4 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody id="menus-table-body" class="divide-y divide-slate-200/80 text-xs bg-white"></tbody>
@@ -395,7 +408,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 pb-4">
           <div>
             <h3 class="text-base font-extrabold text-slate-900">Grid Status Meja 01 – 30</h3>
-            <p class="text-xs text-slate-500 font-medium">Klik kartu meja untuk melihat dan mengubah status meja secara cepat.</p>
+            <p class="text-xs text-slate-500 font-medium">Klik kartu meja untuk melihat, mengedit detail, atau mengubah status meja secara cepat.</p>
           </div>
           <div class="flex flex-wrap items-center gap-3 text-xs font-bold">
             <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-emerald-100 border border-emerald-400"></span> Kosong</span>
@@ -403,11 +416,102 @@
             <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-red-100 border border-[#7a0a0a]"></span> Terisi</span>
           </div>
         </div>
-
         <div id="tables-grid-container" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-3"></div>
       </div>
 
-      <!-- TAB E: LAYAR DEPAN (PARKIRAN) -->
+      <!-- TAB E: BANNER PROMO -->
+      <div id="panel-promos" class="ws-panel hidden fade-in p-4 sm:p-6">
+        <section id="promo-manager-panel" class="rounded-3xl bg-[#faf8f5] border border-stone-200/90 p-4 sm:p-6 space-y-5 shadow-xs">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200/80 pb-3.5">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-[#7a0a0a] text-white text-[10px] font-black tracking-wider">ADMIN KASIR &bull; MEJAPASS</span>
+              <h2 class="text-lg sm:text-xl font-black text-stone-950 mt-1">Kelola Banner Promo &amp; Paket</h2>
+              <p class="text-xs text-stone-500">Atur promo aktif yang tampil di carousel halaman meja tanpa ubah kode.</p>
+            </div>
+            <button type="button" id="btn-promo-reset" class="btn-press px-3.5 py-2 rounded-xl bg-white border border-stone-200 text-xs font-extrabold text-stone-700 hover:bg-stone-100 cursor-pointer">+ Form Baru</button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <form id="promo-form" class="lg:col-span-7 bg-white rounded-2xl border border-stone-200/80 p-4 sm:p-5 space-y-3.5">
+              <input type="hidden" id="promo-id" value="" />
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-[11px] font-extrabold text-stone-600 mb-1">Badge</label>
+                  <input id="promo-badge" type="text" maxlength="24" value="PROMO KEDAI" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-xs font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-extrabold text-stone-600 mb-1">Kategori Tujuan</label>
+                  <select id="promo-target-category" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-xs font-bold">
+                    <option value="Paket">Paket</option>
+                    <option value="Makanan">Makanan</option>
+                    <option value="Minuman">Minuman</option>
+                    <option value="Cemilan">Cemilan</option>
+                    <option value="Semua">Semua</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-extrabold text-stone-600 mb-1">Urutan (Sort)</label>
+                  <input id="promo-sort-order" type="number" value="0" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-xs font-bold" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-extrabold text-stone-600 mb-1">Judul Promo / Paket *</label>
+                <input id="promo-title" type="text" required placeholder="Contoh: Paket Berdua: 2 Nasi Goreng + 2 Es Teh" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-sm font-bold" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-extrabold text-stone-600 mb-1">Subtitle / Jam Berlaku</label>
+                  <input id="promo-subtitle" type="text" placeholder="Hemat 20% &bull; Jam 11:00–16:00" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-xs font-medium" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-extrabold text-stone-600 mb-1">Teks Tombol CTA</label>
+                  <input id="promo-cta" type="text" value="Lihat Paket &rarr;" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-xs font-bold" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-extrabold text-stone-600 mb-1">Link Gambar (Google Drive / URL)</label>
+                <input id="promo-image-url" type="text" placeholder="https://drive.google.com/file/d/... atau URL gambar" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-xs font-medium" />
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <label class="inline-flex items-center gap-2 text-xs font-extrabold text-stone-800 cursor-pointer">
+                  <input id="promo-is-active" type="checkbox" checked class="w-4 h-4 accent-[#7a0a0a] rounded" />
+                  <span>Tampilkan langsung di halaman meja</span>
+                </label>
+                <button type="submit" id="btn-promo-submit" class="btn-press px-5 py-2.5 rounded-xl bg-[#e60000] hover:bg-[#c20000] text-white text-xs font-black shadow-xs cursor-pointer">Simpan Promo</button>
+              </div>
+            </form>
+
+            <div class="lg:col-span-5 space-y-2.5">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-stone-500">Live Preview Banner Meja</div>
+              <div id="promo-preview-card" class="rounded-2xl border border-stone-200/90 bg-gradient-to-r from-white via-[#fff9f7] to-[#fdf2f0] p-4 flex items-center justify-between gap-3 shadow-xs transition duration-200">
+                <div class="min-w-0 flex-1 space-y-1">
+                  <span id="prev-promo-badge" class="inline-block px-2.5 py-0.5 rounded-full bg-[#e60000] text-white text-[10px] font-black tracking-wider">PROMO KEDAI</span>
+                  <div id="prev-promo-title" class="text-base font-black text-stone-950 leading-tight">Paket Berdua: 2 Nasi Goreng + 2 Es Teh</div>
+                  <div id="prev-promo-subtitle" class="text-xs text-stone-600 font-medium line-clamp-2">Hemat 20% &bull; Jam 11:00–16:00</div>
+                  <div id="prev-promo-cta" class="pt-1 text-xs font-black text-[#7a0a0a]">Lihat Paket &rarr;</div>
+                </div>
+                <div id="prev-promo-visual" class="w-24 h-24 rounded-xl bg-gradient-to-br from-[#7a0a0a] to-[#e60000] text-white p-2.5 flex flex-col justify-between shrink-0">
+                  <span class="font-logo-serif text-[10px] tracking-wider text-white/90">MEJAPASS</span>
+                  <span class="font-logo-serif text-xl leading-none">Paket</span>
+                </div>
+              </div>
+              <p id="promo-feedback" class="text-xs font-bold text-stone-500 min-h-[18px]"></p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-stone-200/80 overflow-hidden">
+            <div class="px-4 py-3 border-b border-stone-100 flex items-center justify-between">
+              <span class="text-xs font-black text-stone-900">Daftar Promo Tersimpan</span>
+              <button type="button" id="btn-promo-refresh" class="text-xs font-extrabold text-[#7a0a0a] hover:underline cursor-pointer">Refresh</button>
+            </div>
+            <div id="promo-admin-list" class="divide-y divide-stone-100">
+              <div class="p-6 text-center text-xs font-bold text-stone-400">Memuat daftar promo...</div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- TAB F: LAYAR DEPAN (PARKIRAN) -->
       <div id="panel-parkiran" class="ws-panel hidden fade-in p-4 sm:p-6 space-y-5">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <form id="parkiran-form" class="lg:col-span-6 rounded-2xl border border-slate-200 bg-slate-50/80 p-5 space-y-4">
@@ -416,9 +520,8 @@
               <h3 class="text-base font-extrabold text-slate-900 mt-0.5">Layar Depan (Parkiran)</h3>
               <p class="text-xs text-slate-500 font-medium mt-0.5">Pilih <b>Hijau</b> bila bisa makan di tempat, atau <b>Merah</b> bila full/penuh.</p>
             </div>
-
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <button type="button" id="btn-gate-green" class="rounded-2xl border-2 border-emerald-600 bg-emerald-50 p-4 text-left transition cursor-pointer">
+              <button type="button" id="btn-gate-green" class="btn-press rounded-2xl border-2 border-emerald-600 bg-emerald-50 p-4 text-left cursor-pointer">
                 <div class="flex items-center justify-between">
                   <span class="h-3.5 w-3.5 rounded-full bg-emerald-600"></span>
                   <span class="rounded-full bg-emerald-200/80 px-2 py-0.5 text-[10px] font-extrabold text-emerald-900">HIJAU</span>
@@ -426,8 +529,7 @@
                 <div class="mt-2.5 text-sm font-extrabold text-emerald-950">Bisa Makan di Tempat</div>
                 <p class="mt-0.5 text-[11px] font-semibold text-emerald-800">Area makan tersedia &amp; terbuka.</p>
               </button>
-
-              <button type="button" id="btn-gate-red" class="rounded-2xl border-2 border-red-200 bg-red-50/60 p-4 text-left transition cursor-pointer">
+              <button type="button" id="btn-gate-red" class="btn-press rounded-2xl border-2 border-red-200 bg-red-50/60 p-4 text-left cursor-pointer">
                 <div class="flex items-center justify-between">
                   <span class="h-3.5 w-3.5 rounded-full bg-[#e60000]"></span>
                   <span class="rounded-full bg-red-200/80 px-2 py-0.5 text-[10px] font-extrabold text-red-900">MERAH</span>
@@ -436,16 +538,14 @@
                 <p class="mt-0.5 text-[11px] font-semibold text-red-800">Tempat penuh / antrean padat.</p>
               </button>
             </div>
-
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1.5">Teks Sambutan Layar Depan</label>
-              <input id="pk-welcome-text" type="text" value="" placeholder="Masukkan teks sambutan layar depan..." class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 focus:border-[#7a0a0a] focus:outline-none" />
+              <input id="pk-welcome-text" type="text" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-900" />
             </div>
-
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1.5">Status Area Parkiran</label>
-                <select id="pk-status" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-900 focus:border-[#7a0a0a] focus:outline-none">
+                <select id="pk-status" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-900">
                   <option value="Longgar" selected>Parkir Longgar</option>
                   <option value="Terbatas">Parkir Terbatas</option>
                   <option value="Penuh">Parkir Penuh</option>
@@ -453,22 +553,25 @@
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1.5">Perkiraan Slot Parkir</label>
-                <input id="pk-slots" type="number" min="0" max="200" value="0" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-900 focus:border-[#7a0a0a] focus:outline-none" />
+                <input id="pk-slots" type="number" min="0" max="200" value="0" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-900" />
               </div>
             </div>
-
+            <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2">
+              <div class="flex items-center justify-between">
+                <label for="pk-ad-promo" class="text-xs font-extrabold text-slate-800">Iklan Warung di Layar Parkiran</label>
+                <span class="text-[10px] font-bold text-maroon">Dari Banner Promo</span>
+              </div>
+              <select id="pk-ad-promo" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-slate-900">
+                <option value="">— Tanpa Iklan (Hanya Kursi &amp; Status) —</option>
+              </select>
+            </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1.5">Pengumuman Singkat Parkiran</label>
-              <textarea id="pk-announcement" rows="2" placeholder="Masukkan pengumuman singkat untuk area parkiran..." class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 focus:border-[#7a0a0a] focus:outline-none"></textarea>
+              <textarea id="pk-announcement" rows="2" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800"></textarea>
             </div>
-
             <div class="pt-1 flex flex-wrap items-center gap-2.5">
-              <button type="submit" class="rounded-xl bg-brand-red px-5 py-2.5 text-xs font-extrabold text-white shadow-xs transition cursor-pointer">
-                Simpan &amp; Terapkan ke Layar Depan
-              </button>
-              <a href="{{ url_for('pages.parkiran_display_page') }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 px-4 py-2.5 text-xs font-extrabold text-slate-800 transition">
-                Buka Layar Full Screen (/parkiran) &#8599;
-              </a>
+              <button type="submit" class="btn-press rounded-xl bg-brand-red px-5 py-2.5 text-xs font-extrabold text-white shadow-xs cursor-pointer">Simpan &amp; Terapkan ke Layar Depan</button>
+              <a href="{{ url_for('pages.parkiran_display_page') }}" target="_blank" rel="noopener" class="btn-press inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 px-4 py-2.5 text-xs font-extrabold text-slate-800">Buka Layar Full Screen (/parkiran) &#8599;</a>
             </div>
           </form>
 
@@ -477,26 +580,19 @@
               <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Pratinjau Langsung Layar Depan</span>
               <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-800">LIVE PREVIEW</span>
             </div>
-
-            <div id="parkiran-preview-card" class="rounded-[26px] border-t-4 border-white/40 p-6 sm:p-7 text-white shadow-xl space-y-5 bg-emerald-600 transition-colors">
+            <div id="parkiran-preview-card" class="rounded-[26px] border-t-4 border-white/40 p-6 sm:p-7 text-white shadow-xl space-y-5 bg-emerald-600 transition-colors duration-300">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
-                  <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-black/25 text-base font-black text-white">M</span>
-                  <span class="text-xl font-black tracking-wide">MEJAPASS</span>
+                  <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-black/25 font-logo-serif text-base text-white leading-none">M</span>
+                  <span class="font-logo-serif text-xl tracking-wide">MEJAPASS</span>
                 </div>
-                <span id="preview-pk-badge" class="rounded-full bg-black/25 border border-white/25 px-3 py-1 text-xs font-extrabold text-white">
-                  MEMUAT STATUS...
-                </span>
+                <span id="preview-pk-badge" class="rounded-full bg-black/25 border border-white/25 px-3 py-1 text-xs font-extrabold text-white">MEMUAT STATUS...</span>
               </div>
-
               <div class="space-y-2">
                 <p class="text-[11px] font-extrabold uppercase tracking-widest text-white/80">Display Area Parkiran</p>
-                <h4 id="preview-pk-welcome" class="text-2xl sm:text-3xl font-extrabold leading-snug">
-                  Memuat status layar depan...
-                </h4>
+                <h4 id="preview-pk-welcome" class="text-2xl sm:text-3xl font-extrabold leading-snug">Memuat status layar depan...</h4>
                 <p id="preview-pk-announcement" class="text-xs sm:text-sm text-white/95 leading-relaxed"></p>
               </div>
-
               <div class="grid grid-cols-2 gap-3 pt-2">
                 <div class="rounded-2xl bg-black/20 border border-white/15 p-3.5">
                   <span class="text-[10px] font-bold uppercase tracking-wider text-white/80 block">Meja Kosong Saat Ini</span>
@@ -507,6 +603,14 @@
                   <span id="preview-pk-slots" class="text-xl font-extrabold text-white mt-0.5 block">-</span>
                 </div>
               </div>
+              <div id="preview-pk-ad-box" class="rounded-2xl bg-black/25 border border-white/20 p-3.5 flex items-center justify-between gap-3">
+                <div class="min-w-0 space-y-0.5">
+                  <span id="preview-pk-ad-badge" class="inline-block rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-black uppercase">IKLAN WARUNG</span>
+                  <div id="preview-pk-ad-title" class="text-sm font-black text-white truncate">Belum ada iklan dipilih</div>
+                  <div id="preview-pk-ad-sub" class="text-[11px] text-white/85 truncate">Pilih promo di panel kiri untuk tampil di parkiran.</div>
+                </div>
+                <img id="preview-pk-ad-img" alt="Iklan Warung" class="hidden w-14 h-14 rounded-xl object-cover border border-white/30 shrink-0" />
+              </div>
             </div>
           </aside>
         </div>
@@ -515,40 +619,111 @@
   </main>
 
   <!-- FOOTER MAROON -->
-  <footer class="maroon-panel text-white py-3.5 px-4 sm:px-8 mt-6 border-t-2 border-[#e60000]">
+  <footer class="maroon-panel text-white py-3.5 px-4 sm:px-8 mt-6 border-t-2 border-[#e60000] load-stagger-4">
     <div class="mx-auto w-full max-w-[1440px] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-bold">
       <div class="flex items-center gap-2">
-        <span class="text-base font-black tracking-wide">MEJA<span class="text-[#ff6b6b]">PASS</span></span>
+        <span class="font-logo-serif text-base tracking-wide">MEJA<span class="text-[#ff6b6b]">PASS</span></span>
         <span class="text-rose-200/80">&bull; Dashboard Admin Kasir</span>
       </div>
       <span class="text-rose-100/90">Cloud Turso Terhubung</span>
     </div>
   </footer>
 
-  <!-- MODAL 1: CETAK NOTA -->
-  <div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
-      <div class="flex items-center justify-between border-b border-dashed border-slate-300 pb-3">
-        <div>
-          <span class="text-xl font-black text-slate-950">MEJA<span class="text-brand-red">PASS</span></span>
-          <p id="rm-store-label" class="text-[11px] font-bold text-slate-500">MEJAPASS Kedai Utama</p>
-        </div>
-        <button type="button" id="btn-close-receipt-modal" class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-extrabold text-slate-600 hover:bg-slate-200 cursor-pointer">&#10005;</button>
+  <!-- MODAL EDIT MENU -->
+  <div id="edit-menu-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="modal-card-anim w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h3 class="text-base font-extrabold text-slate-900">Edit / Ganti Menu</h3>
+        <button type="button" id="btn-close-edit-menu-modal" class="btn-press rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-extrabold text-slate-600 cursor-pointer">&#10005;</button>
       </div>
-      <div id="rm-body" class="space-y-3 text-xs"></div>
-      <div class="pt-2 border-t border-dashed border-slate-300 flex gap-2.5">
-        <button type="button" id="btn-print-receipt-action" class="flex-1 rounded-xl bg-brand-red py-2.5 text-xs font-extrabold text-white shadow-xs transition cursor-pointer">Cetak Sekarang</button>
-        <button type="button" id="btn-done-receipt-modal" class="rounded-xl bg-slate-100 hover:bg-slate-200 px-4 py-2.5 text-xs font-extrabold text-slate-700 cursor-pointer">Tutup</button>
+      <form id="edit-menu-form" class="space-y-3 text-xs">
+        <input type="hidden" id="edit-menu-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Nama Menu *</label>
+            <input id="edit-menu-name" type="text" required class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-semibold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Kategori *</label>
+            <select id="edit-menu-cat" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-bold">
+              <option value="Makanan">Makanan</option>
+              <option value="Minuman">Minuman</option>
+              <option value="Cemilan">Cemilan</option>
+              <option value="Paket">Paket</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Harga (Rp) *</label>
+            <input id="edit-menu-price" type="number" min="500" step="500" required class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-bold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Link Foto Google Drive</label>
+            <input id="edit-menu-drive" type="url" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-medium" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Deskripsi Menu</label>
+          <textarea id="edit-menu-description" rows="2" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-medium"></textarea>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Rasa</label>
+            <input id="edit-menu-taste" type="text" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-medium" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Tekstur</label>
+            <input id="edit-menu-texture" type="text" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-medium" />
+          </div>
+        </div>
+        <div class="pt-2 flex gap-2.5">
+          <button type="button" id="btn-cancel-edit-menu" class="btn-press flex-1 rounded-xl bg-slate-100 py-2.5 font-extrabold text-slate-700 cursor-pointer">Batal</button>
+          <button type="submit" class="btn-press flex-1 rounded-xl bg-brand-red py-2.5 font-extrabold text-white cursor-pointer">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIRMASI HAPUS MENU -->
+  <div id="delete-menu-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="modal-card-anim w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="space-y-1.5">
+        <span class="inline-block rounded-full bg-red-50 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-maroon">Konfirmasi Hapus</span>
+        <h3 class="text-base font-extrabold text-slate-900">Hapus menu dari katalog?</h3>
+        <p id="delete-menu-desc" class="text-xs text-slate-600 leading-relaxed">Tindakan ini akan menghapus menu secara permanen.</p>
+      </div>
+      <div class="flex gap-2.5 pt-1">
+        <button type="button" id="btn-cancel-delete-menu" class="btn-press flex-1 rounded-xl bg-slate-100 hover:bg-slate-200 py-2.5 text-xs font-extrabold text-slate-700 cursor-pointer">Batal</button>
+        <button type="button" id="btn-confirm-delete-menu" class="btn-press flex-1 rounded-xl bg-brand-red hover:bg-[#c20000] py-2.5 text-xs font-extrabold text-white shadow-xs cursor-pointer">Ya, Hapus</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL 2: ORDER MANUAL KASIR -->
+  <!-- MODAL STRUK -->
+  <div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="modal-card-anim w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-dashed border-slate-300 pb-3">
+        <div>
+          <span class="font-logo-serif text-xl text-slate-950">MEJA<span class="text-brand-red">PASS</span></span>
+          <p id="rm-store-label" class="text-[11px] font-bold text-slate-500">MEJAPASS Kedai Utama</p>
+        </div>
+        <button type="button" id="btn-close-receipt-modal" class="btn-press rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-extrabold text-slate-600 hover:bg-slate-200 cursor-pointer">&#10005;</button>
+      </div>
+      <div id="rm-body" class="space-y-3 text-xs"></div>
+      <div class="pt-2 border-t border-dashed border-slate-300 flex gap-2.5">
+        <button type="button" id="btn-print-receipt-action" class="btn-press flex-1 rounded-xl bg-brand-red py-2.5 text-xs font-extrabold text-white shadow-xs cursor-pointer">Cetak Sekarang</button>
+        <button type="button" id="btn-done-receipt-modal" class="btn-press rounded-xl bg-slate-100 hover:bg-slate-200 px-4 py-2.5 text-xs font-extrabold text-slate-700 cursor-pointer">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ORDER MANUAL -->
   <div id="manual-order-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
+    <div class="modal-card-anim w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-200 pb-3">
         <h3 class="text-base font-extrabold text-slate-900">+ Order Manual Kasir</h3>
-        <button type="button" id="btn-close-manual-modal" class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-extrabold text-slate-600 cursor-pointer">&#10005;</button>
+        <button type="button" id="btn-close-manual-modal" class="btn-press rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-extrabold text-slate-600 cursor-pointer">&#10005;</button>
       </div>
       <form id="manual-order-form" class="space-y-3">
         <div class="grid grid-cols-2 gap-3">
@@ -586,47 +761,183 @@
           </div>
         </div>
         <div class="pt-2 flex gap-2.5">
-          <button type="button" id="btn-cancel-manual" class="flex-1 rounded-xl bg-slate-100 py-2.5 text-xs font-extrabold text-slate-700 cursor-pointer">Batal</button>
-          <button type="submit" class="flex-1 rounded-xl bg-brand-red py-2.5 text-xs font-extrabold text-white shadow-xs cursor-pointer">Simpan Order</button>
+          <button type="button" id="btn-cancel-manual" class="btn-press flex-1 rounded-xl bg-slate-100 py-2.5 text-xs font-extrabold text-slate-700 cursor-pointer">Batal</button>
+          <button type="submit" class="btn-press flex-1 rounded-xl bg-brand-red py-2.5 text-xs font-extrabold text-white shadow-xs cursor-pointer">Simpan Order</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- MODAL 3: UBAH STATUS MEJA -->
+  <!-- MODAL STATUS MEJA -->
   <div id="table-action-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
+    <div class="modal-card-anim w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-200 pb-3">
         <h3 id="tam-title" class="text-base font-extrabold text-slate-900">Status Meja</h3>
-        <button type="button" id="btn-close-tam" class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-extrabold text-slate-600 cursor-pointer">&#10005;</button>
+        <button type="button" id="btn-close-tam" class="btn-press rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-extrabold text-slate-600 cursor-pointer">&#10005;</button>
       </div>
       <p id="tam-desc" class="text-xs text-slate-600 leading-relaxed"></p>
       <div class="grid grid-cols-1 gap-2">
-        <button type="button" data-set-table-status="empty" class="tam-status-btn rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 py-2.5 px-4 text-xs font-extrabold text-emerald-800 text-left cursor-pointer">Kosong (Siap Ditempati)</button>
-        <button type="button" data-set-table-status="pending" class="tam-status-btn rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 py-2.5 px-4 text-xs font-extrabold text-amber-800 text-left cursor-pointer">Menunggu Bayar</button>
-        <button type="button" data-set-table-status="occupied" class="tam-status-btn rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 py-2.5 px-4 text-xs font-extrabold text-maroon text-left cursor-pointer">Terisi (Aktif)</button>
+        <button type="button" data-set-table-status="empty" class="tam-status-btn btn-press rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 py-2.5 px-4 text-xs font-extrabold text-emerald-800 text-left cursor-pointer">Kosong (Siap Ditempati)</button>
+        <button type="button" data-set-table-status="pending" class="tam-status-btn btn-press rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 py-2.5 px-4 text-xs font-extrabold text-amber-800 text-left cursor-pointer">Menunggu Bayar</button>
+        <button type="button" data-set-table-status="occupied" class="tam-status-btn btn-press rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 py-2.5 px-4 text-xs font-extrabold text-maroon text-left cursor-pointer">Terisi (Aktif)</button>
       </div>
+      <form id="table-edit-form" class="space-y-3 border-t border-slate-200 pt-3">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="tam-capacity" class="block text-[11px] font-bold text-slate-600 mb-1">Kapasitas Kursi</label>
+            <input id="tam-capacity" type="number" min="1" max="20" value="4" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold" />
+          </div>
+          <div>
+            <label for="tam-zone" class="block text-[11px] font-bold text-slate-600 mb-1">Area / Zona</label>
+            <input id="tam-zone" type="text" placeholder="Indoor / Lesehan" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold" />
+          </div>
+        </div>
+        <div>
+          <label for="tam-note" class="block text-[11px] font-bold text-slate-600 mb-1">Catatan Meja</label>
+          <input id="tam-note" type="text" placeholder="Contoh: Dekat colokan / VIP" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold" />
+        </div>
+        <div class="flex gap-2">
+          <button type="submit" class="btn-press flex-1 rounded-xl bg-[#7a0a0a] hover:bg-[#5b0606] py-2 text-xs font-extrabold text-white cursor-pointer">Simpan Edit Meja</button>
+          <button type="button" id="btn-reset-table-session" class="btn-press rounded-xl border border-slate-300 bg-white hover:bg-slate-100 px-3 py-2 text-xs font-extrabold text-slate-800 cursor-pointer">Reset Sesi</button>
+        </div>
+      </form>
     </div>
   </div>
 
-  <!-- MODAL 4: KONFIRMASI LOGOUT -->
+  <!-- MODAL KONFIRMASI LOGOUT -->
   <div id="logout-confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
+    <div class="modal-card-anim w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
       <div class="space-y-1.5">
         <span class="inline-block rounded-full bg-red-50 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-maroon">Konfirmasi Sesi</span>
         <h3 class="text-base font-extrabold text-slate-900">Keluar dari Dashboard Admin Kasir?</h3>
         <p class="text-xs text-slate-600 leading-relaxed">Sesi login staf Anda akan diakhiri dan halaman kembali ke portal login staf MEJAPASS.</p>
       </div>
       <div class="flex gap-2.5 pt-1">
-        <button type="button" id="btn-cancel-logout" class="flex-1 rounded-xl bg-slate-100 hover:bg-slate-200 py-2.5 text-xs font-extrabold text-slate-700 cursor-pointer">Batal</button>
-        <a href="/admin/logout" class="flex-1 rounded-xl bg-brand-red py-2.5 text-xs font-extrabold text-white shadow-xs text-center">Ya, Logout</a>
+        <button type="button" id="btn-cancel-logout" class="btn-press flex-1 rounded-xl bg-slate-100 hover:bg-slate-200 py-2.5 text-xs font-extrabold text-slate-700 cursor-pointer">Batal</button>
+        <a href="{{ url_for('pages.admin_logout') }}" id="btn-confirm-logout" class="btn-press flex-1 rounded-xl bg-brand-red py-2.5 text-xs font-extrabold text-white shadow-xs text-center">Ya, Logout</a>
       </div>
     </div>
   </div>
 
-  <!-- TOAST NOTIFIKASI -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none space-y-2"></div>
 </div>
+
+<script>
+  (function () {
+    const drawer = document.getElementById("mobile-nav-drawer");
+    const backdrop = document.getElementById("mobile-nav-backdrop");
+    const openBtn = document.getElementById("btn-mobile-menu");
+    const closeBtn = document.getElementById("btn-close-mobile-menu");
+    const pickerBtn = document.getElementById("btn-mobile-tab-picker");
+    const labelEl = document.getElementById("mobile-active-tab-label");
+    const logoutMobileBtn = document.getElementById("btn-mobile-logout");
+    const logoutModalBtn = document.getElementById("btn-open-logout-modal");
+    const logoutModal = document.getElementById("logout-confirm-modal");
+    const cancelLogoutBtn = document.getElementById("btn-cancel-logout");
+
+    const TAB_LABELS = {
+      "orders": "Antrean & Verifikasi Bayar",
+      "scan-nota": "Scan Nota",
+      "menus": "Kelola Katalog & Stok",
+      "tables": "Pantauan Meja 01–30",
+      "promos": "Banner Promo",
+      "parkiran": "Layar Depan (Parkiran)",
+    };
+
+    window.switchWorkspaceTab = function (tabKey) {
+      const targetKey = TAB_LABELS[tabKey] ? tabKey : "orders";
+      document.querySelectorAll(".ws-tab").forEach((btn) => {
+        const active = btn.getAttribute("data-workspace-tab") === targetKey;
+        btn.setAttribute("aria-selected", active ? "true" : "false");
+        btn.classList.toggle("bg-white", active);
+        btn.classList.toggle("text-slate-950", active);
+        btn.classList.toggle("shadow-xs", active);
+        btn.classList.toggle("text-slate-600", !active);
+      });
+      document.querySelectorAll(".ws-panel").forEach((panel) => {
+        const isTarget = panel.id === `panel-${targetKey}`;
+        panel.classList.toggle("hidden", !isTarget);
+        if (isTarget) {
+          panel.classList.remove("fade-in");
+          void panel.offsetWidth;
+          panel.classList.add("fade-in");
+        }
+      });
+      if (window.KasirCore?.state) window.KasirCore.state.activeTab = targetKey;
+      syncMobileTabState();
+    };
+
+    function openDrawer() {
+      if (!drawer || !backdrop) return;
+      backdrop.classList.remove("hidden");
+      drawer.classList.remove("translate-x-full");
+      openBtn?.setAttribute("aria-expanded", "true");
+    }
+
+    function closeDrawer() {
+      if (!drawer || !backdrop) return;
+      drawer.classList.add("translate-x-full");
+      backdrop.classList.add("hidden");
+      openBtn?.setAttribute("aria-expanded", "false");
+    }
+
+    function openLogoutModal() {
+      if (!logoutModal) return;
+      closeDrawer();
+      logoutModal.classList.remove("hidden");
+    }
+
+    function closeLogoutModal() {
+      logoutModal?.classList.add("hidden");
+    }
+
+    function syncMobileTabState() {
+      const activeTab = document.querySelector('.ws-tab[aria-selected="true"]');
+      const key = activeTab ? activeTab.getAttribute("data-workspace-tab") : "orders";
+      if (labelEl && TAB_LABELS[key]) labelEl.textContent = TAB_LABELS[key];
+      document.querySelectorAll(".mobile-ws-btn").forEach((btn) => {
+        const isActive = btn.getAttribute("data-mobile-tab") === key;
+        btn.classList.toggle("bg-[#7a0a0a]", isActive);
+        btn.classList.toggle("text-white", isActive);
+        btn.classList.toggle("text-slate-700", !isActive);
+      });
+    }
+
+    openBtn?.addEventListener("click", openDrawer);
+    pickerBtn?.addEventListener("click", openDrawer);
+    closeBtn?.addEventListener("click", closeDrawer);
+    backdrop?.addEventListener("click", closeDrawer);
+    logoutModalBtn?.addEventListener("click", openLogoutModal);
+    logoutMobileBtn?.addEventListener("click", openLogoutModal);
+    cancelLogoutBtn?.addEventListener("click", closeLogoutModal);
+    logoutModal?.addEventListener("click", (e) => { if (e.target === logoutModal) closeLogoutModal(); });
+
+    document.querySelectorAll(".ws-tab").forEach((tabBtn) => {
+      tabBtn.addEventListener("click", () => {
+        const key = tabBtn.getAttribute("data-workspace-tab");
+        if (key) window.switchWorkspaceTab(key);
+      });
+    });
+
+    document.querySelectorAll(".mobile-ws-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tab = btn.getAttribute("data-mobile-tab");
+        if (tab) window.switchWorkspaceTab(tab);
+        closeDrawer();
+      });
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      if (logoutModal && !logoutModal.classList.contains("hidden")) closeLogoutModal();
+      else if (drawer && !drawer.classList.contains("translate-x-full")) closeDrawer();
+    });
+
+    const promoCta = document.getElementById("promo-cta");
+    if (promoCta && promoCta.value.includes("&rarr;")) promoCta.value = promoCta.value.replace(/&rarr;/g, "→");
+    window.switchWorkspaceTab("orders");
+  })();
+</script>
 {% endblock %}
 
 {% block scripts %}
@@ -634,4 +945,120 @@
 <script src="{{ url_for('static', filename='js/kasir/core.js') }}"></script>
 <script src="{{ url_for('static', filename='js/kasir/orders_scan.js') }}"></script>
 <script src="{{ url_for('static', filename='js/kasir/menus_tables_parkiran.js') }}"></script>
+<script src="{{ url_for('static', filename='js/kasir/promos.js') }}"></script>
+<script>
+  (function () {
+    const tbody = document.getElementById("menus-table-body");
+    const editModal = document.getElementById("edit-menu-modal");
+    const editForm = document.getElementById("edit-menu-form");
+    const deleteModal = document.getElementById("delete-menu-modal");
+    const deleteDesc = document.getElementById("delete-menu-desc");
+    const btnCancelDelete = document.getElementById("btn-cancel-delete-menu");
+    const btnConfirmDelete = document.getElementById("btn-confirm-delete-menu");
+
+    const escapeHtml = (str) =>
+      window.KasirCore?.escapeHtml
+        ? window.KasirCore.escapeHtml(str)
+        : String(str ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    const closeEditModal = () => editModal?.classList.add("hidden");
+    document.getElementById("btn-close-edit-menu-modal")?.addEventListener("click", closeEditModal);
+    document.getElementById("btn-cancel-edit-menu")?.addEventListener("click", closeEditModal);
+    editModal?.addEventListener("click", (e) => { if (e.target === editModal) closeEditModal(); });
+
+    let pendingDeleteResolver = null;
+    function closeDeleteModal(confirmed = false) {
+      deleteModal?.classList.add("hidden");
+      if (pendingDeleteResolver) {
+        const resolve = pendingDeleteResolver;
+        pendingDeleteResolver = null;
+        resolve(confirmed);
+      }
+    }
+
+    function askDeleteMenu(menuName, id) {
+      if (!deleteModal || !deleteDesc || !btnConfirmDelete) return Promise.resolve(false);
+      deleteDesc.innerHTML = `Menu <b>${escapeHtml(menuName)}</b> (#${Number(id)}) akan dihapus secara permanen dari katalog.`;
+      deleteModal.classList.remove("hidden");
+      return new Promise((resolve) => { pendingDeleteResolver = resolve; });
+    }
+
+    btnCancelDelete?.addEventListener("click", () => closeDeleteModal(false));
+    btnConfirmDelete?.addEventListener("click", () => closeDeleteModal(true));
+    deleteModal?.addEventListener("click", (e) => { if (e.target === deleteModal) closeDeleteModal(false); });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      if (deleteModal && !deleteModal.classList.contains("hidden")) closeDeleteModal(false);
+      else if (editModal && !editModal.classList.contains("hidden")) closeEditModal();
+    });
+
+    tbody?.addEventListener("click", async (e) => {
+      const editBtn = e.target.closest("[data-edit-menu-id]");
+      const delBtn = e.target.closest("[data-delete-menu-id]");
+      const menus = window.KasirCore?.state?.menus || [];
+
+      if (editBtn) {
+        const id = Number(editBtn.dataset.editMenuId);
+        const menu = menus.find((m) => Number(m.id) === id);
+        if (!menu || !editModal) return;
+        document.getElementById("edit-menu-id").value = menu.id;
+        document.getElementById("edit-menu-name").value = menu.name || "";
+        document.getElementById("edit-menu-cat").value = menu.category === "Snack" ? "Cemilan" : (menu.category || "Makanan");
+        document.getElementById("edit-menu-price").value = Number(menu.price || 0);
+        document.getElementById("edit-menu-drive").value = menu.drive_url || menu.image_url || "";
+        document.getElementById("edit-menu-description").value = menu.description || "";
+        document.getElementById("edit-menu-taste").value = menu.taste || "";
+        document.getElementById("edit-menu-texture").value = menu.texture || "";
+        editModal.classList.remove("hidden");
+        return;
+      }
+
+      if (delBtn) {
+        const id = Number(delBtn.dataset.deleteMenuId);
+        const menu = menus.find((m) => Number(m.id) === id);
+        const menuName = menu?.name || `#${id}`;
+        const confirmed = await askDeleteMenu(menuName, id);
+        if (!confirmed) return;
+
+        delBtn.disabled = true;
+        try {
+          await window.KasirCore.apiRequest(`/api/menus/${id}`, { method: "DELETE" });
+          window.KasirCore?.showToast?.(`Menu "${menuName}" berhasil dihapus.`, "success");
+          if (typeof window.loadAllDashboardData === "function") await window.loadAllDashboardData();
+        } catch (err) {
+          delBtn.disabled = false;
+          window.KasirCore?.showToast?.(err.message || "Gagal menghapus menu.", "error");
+        }
+      }
+    });
+
+    editForm?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = Number(document.getElementById("edit-menu-id").value);
+      const rawCat = document.getElementById("edit-menu-cat").value;
+      const payload = {
+        name: document.getElementById("edit-menu-name").value.trim(),
+        category: rawCat === "Cemilan" ? "Snack" : rawCat,
+        price: Number(document.getElementById("edit-menu-price").value),
+        drive_url: document.getElementById("edit-menu-drive").value.trim(),
+        image_url: document.getElementById("edit-menu-drive").value.trim(),
+        description: document.getElementById("edit-menu-description").value.trim(),
+        taste: document.getElementById("edit-menu-taste").value.trim(),
+        texture: document.getElementById("edit-menu-texture").value.trim(),
+      };
+      try {
+        await window.KasirCore.apiRequest(`/api/menus/${id}`, {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        });
+        closeEditModal();
+        window.KasirCore?.showToast?.("Menu berhasil diperbarui.", "success");
+        if (typeof window.loadAllDashboardData === "function") await window.loadAllDashboardData();
+      } catch (err) {
+        window.KasirCore?.showToast?.(err.message || "Gagal menyimpan perubahan menu.", "error");
+      }
+    });
+  })();
+</script>
 {% endblock %}

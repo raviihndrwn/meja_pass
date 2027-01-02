@@ -43,17 +43,17 @@
   }
 </style>
 
-<div class="min-h-screen text-slate-900 flex flex-col">
-  <header class="sticky top-0 z-30 w-full px-3 sm:px-6 lg:px-10 pt-3">
-    <nav class="mx-auto w-full max-w-6xl xl:max-w-7xl rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-md px-4 sm:px-6 py-3 shadow-[0_6px_24px_rgba(15,23,42,0.05)]">
-      <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div class="flex items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <a href="/" class="flex items-center gap-2.5 group">
-              <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-red font-tiro text-xl text-white shadow-sm transition group-hover:scale-105">
+<div id="staffAuthShield" class="min-h-screen text-slate-900 flex flex-col">
+  <header class="sticky top-0 z-30 w-full px-3 sm:px-6 lg:px-10 pt-2.5 sm:pt-3">
+    <nav class="mx-auto w-full max-w-6xl xl:max-w-7xl rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-md px-3.5 sm:px-6 py-2.5 sm:py-3 shadow-[0_6px_24px_rgba(15,23,42,0.05)]">
+      <div class="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <a href="/" class="flex items-center gap-2 group">
+              <span class="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-brand-red font-tiro text-lg sm:text-xl text-white shadow-sm transition group-hover:scale-105">
                 M
               </span>
-              <span class="font-tiro text-2xl tracking-wide text-slate-950 leading-none">
+              <span class="font-tiro text-xl sm:text-2xl tracking-wide text-slate-950 leading-none">
                 MEJA<span class="text-brand-red">PASS</span>
               </span>
             </a>
@@ -64,7 +64,7 @@
 
           <a
             href="/"
-            class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-maroon"
+            class="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-maroon min-h-[34px]"
           >
             <span>←</span>
             <span>Katalog</span>
@@ -80,27 +80,29 @@
             type="button"
             role="tab"
             data-role-tab="kasir"
-            class="role-tab flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition whitespace-nowrap cursor-pointer"
+            class="role-tab flex items-center justify-center gap-1.5 rounded-lg px-2 sm:px-3 py-2 text-[11px] sm:text-xs font-bold transition whitespace-nowrap cursor-pointer min-h-[38px]"
           >
-            <span class="role-dot h-1.5 w-1.5 rounded-full"></span>
-            <span>Admin Kasir</span>
+            <span class="role-dot h-1.5 w-1.5 rounded-full shrink-0"></span>
+            <span class="sm:hidden">Kasir</span>
+            <span class="hidden sm:inline">Admin Kasir</span>
           </button>
           <button
             type="button"
             role="tab"
             data-role-tab="lapangan"
-            class="role-tab flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition whitespace-nowrap cursor-pointer"
+            class="role-tab flex items-center justify-center gap-1.5 rounded-lg px-2 sm:px-3 py-2 text-[11px] sm:text-xs font-bold transition whitespace-nowrap cursor-pointer min-h-[38px]"
           >
-            <span class="role-dot h-1.5 w-1.5 rounded-full"></span>
-            <span>Admin Lapangan</span>
+            <span class="role-dot h-1.5 w-1.5 rounded-full shrink-0"></span>
+            <span class="sm:hidden">Lapangan</span>
+            <span class="hidden sm:inline">Admin Lapangan</span>
           </button>
           <button
             type="button"
             role="tab"
             data-role-tab="dapur"
-            class="role-tab flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition whitespace-nowrap cursor-pointer"
+            class="role-tab flex items-center justify-center gap-1.5 rounded-lg px-2 sm:px-3 py-2 text-[11px] sm:text-xs font-bold transition whitespace-nowrap cursor-pointer min-h-[38px]"
           >
-            <span class="role-dot h-1.5 w-1.5 rounded-full"></span>
+            <span class="role-dot h-1.5 w-1.5 rounded-full shrink-0"></span>
             <span>Dapur</span>
           </button>
         </div>
@@ -108,16 +110,16 @@
     </nav>
   </header>
 
-  <main class="flex flex-1 flex-col items-center justify-center px-3 sm:px-6 lg:px-10 py-6">
+  <main class="flex flex-1 flex-col items-center justify-start md:justify-center px-3 sm:px-6 lg:px-10 py-4 sm:py-6 pb-8">
     {% if error %}
-      <div class="mb-4 w-full max-w-6xl xl:max-w-7xl rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-center text-xs font-semibold text-red-700 shadow-sm">
+      <div id="serverErrorBanner" class="mb-3 w-full max-w-6xl xl:max-w-7xl rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-center text-xs font-semibold text-red-700 shadow-sm">
         {{ error }}
       </div>
     {% endif %}
 
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
-        <div class="mb-4 w-full max-w-6xl xl:max-w-7xl space-y-2">
+        <div class="mb-3 w-full max-w-6xl xl:max-w-7xl space-y-2">
           {% for category, msg in messages %}
             <div class="rounded-2xl border px-4 py-3 text-center text-xs font-semibold shadow-sm {{ 'border-emerald-200 bg-emerald-50 text-emerald-800' if category == 'success' else 'border-red-200 bg-red-50 text-red-700' }}">
               {{ msg }}
@@ -127,8 +129,27 @@
       {% endif %}
     {% endwith %}
 
-    <div class="w-full max-w-6xl xl:max-w-7xl overflow-hidden rounded-[28px] border border-slate-200/90 bg-white shadow-[0_20px_55px_rgba(15,23,42,0.08)]">
-      <div class="grid grid-cols-1 md:grid-cols-12 min-h-[540px]">
+    <div class="w-full max-w-6xl xl:max-w-7xl overflow-hidden rounded-3xl sm:rounded-[28px] border border-slate-200/90 bg-white shadow-[0_14px_40px_rgba(15,23,42,0.08)] sm:shadow-[0_20px_55px_rgba(15,23,42,0.08)]">
+      <div class="grid grid-cols-1 md:grid-cols-12 md:min-h-[540px]">
+
+        <div class="maroon-panel md:hidden px-4 py-3.5 text-white border-t-4 border-[#e60000]">
+          <div class="flex items-center justify-between gap-2">
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/20 px-2.5 py-0.5 text-[10px] font-semibold text-red-100">
+              <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+              Cloud Turso Aktif
+            </span>
+            <span id="mobileRoleBadge" class="rounded-full border border-red-300/25 bg-red-950/60 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-red-200">
+              ROLE: KASIR
+            </span>
+          </div>
+          <p id="mobilePanelTitle" class="mt-2 text-base font-extrabold tracking-tight leading-snug">
+            Dashboard Admin Kasir
+          </p>
+          <p id="mobilePanelDesc" class="mt-0.5 text-[11px] leading-relaxed text-red-100/85 line-clamp-2">
+            Kelola verifikasi pembayaran tunai/QRIS, cetak &amp; cek nota pesanan, pantau rekap transaksi harian, serta atur stok menu kedai.
+          </p>
+        </div>
+
         <aside class="maroon-panel relative hidden md:col-span-5 md:flex flex-col justify-between p-8 lg:p-11 text-white border-t-4 border-[#e60000] min-w-0">
           <div class="flex items-center justify-between gap-2">
             <span class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/20 px-3 py-1 text-[11px] font-semibold text-red-100">
@@ -187,35 +208,42 @@
           </div>
         </aside>
 
-        <section class="w-full min-w-0 md:col-span-7 flex flex-col justify-center bg-white p-6 sm:p-10 lg:p-14">
+        <section class="w-full min-w-0 md:col-span-7 flex flex-col justify-center bg-white p-5 sm:p-10 lg:p-14">
           <div class="mx-auto w-full max-w-md">
             <div class="text-center">
-              <h1 class="font-tiro text-4xl sm:text-[42px] tracking-wide text-slate-950 leading-none">
+              <h1 class="font-tiro text-3xl sm:text-[42px] tracking-wide text-slate-950 leading-none">
                 MEJA<span class="text-brand-red">PASS</span>
               </h1>
-              <p id="formRoleSubtitle" class="mt-2 text-xs sm:text-sm font-semibold text-slate-500">
+              <p id="formRoleSubtitle" class="mt-1.5 sm:mt-2 text-xs sm:text-sm font-semibold text-slate-500">
                 Akses Staf • Admin Kasir
               </p>
             </div>
 
-            <div class="mt-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1 border border-slate-200/80">
+            <div class="mt-5 sm:mt-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1 border border-slate-200/80">
               <button
                 type="button"
                 id="tabModeLogin"
-                class="rounded-lg py-2 text-xs font-bold transition cursor-pointer"
+                class="rounded-lg py-2.5 sm:py-2 text-xs font-bold transition cursor-pointer min-h-[40px]"
               >
                 Masuk Akun
               </button>
               <button
                 type="button"
                 id="tabModeRegister"
-                class="rounded-lg py-2 text-xs font-bold transition cursor-pointer"
+                class="rounded-lg py-2.5 sm:py-2 text-xs font-bold transition cursor-pointer min-h-[40px]"
               >
                 Buat Akun Staf
               </button>
             </div>
 
-            <form id="loginForm" method="POST" action="/admin/login" class="fade-in mt-6 space-y-4">
+            <div
+              id="loginLockNotice"
+              class="hidden mt-4 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-900"
+            >
+              Terlalu banyak percobaan gagal (3x). Login dikunci sementara selama <span id="lockCountdown" class="font-mono font-extrabold">02:00</span>.
+            </div>
+
+            <form id="loginForm" method="POST" action="/admin/login" class="fade-in mt-5 sm:mt-6 space-y-4">
               <input type="hidden" id="loginRoleInput" name="role" value="{{ role or 'kasir' }}" />
 
               <div>
@@ -227,7 +255,7 @@
                   autocomplete="email"
                   placeholder="contoh: kasir01@gmail.com"
                   value="{{ email or '' }}"
-                  class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs sm:text-sm text-slate-900 placeholder-slate-400 transition focus:border-[#7a0a0a] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a0a0a]/15"
+                  class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[15px] sm:text-sm text-slate-900 placeholder-slate-400 transition focus:border-[#7a0a0a] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a0a0a]/15 min-h-[46px]"
                 />
               </div>
 
@@ -249,11 +277,11 @@
                     required
                     autocomplete="current-password"
                     placeholder="Masukkan password akun"
-                    class="pwd-field w-full rounded-xl border border-slate-200 bg-slate-50 pl-4 pr-16 py-3 text-xs sm:text-sm text-slate-900 placeholder-slate-400 transition focus:border-[#7a0a0a] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a0a0a]/15"
+                    class="pwd-field w-full rounded-xl border border-slate-200 bg-slate-50 pl-4 pr-20 py-3 text-[15px] sm:text-sm text-slate-900 placeholder-slate-400 transition focus:border-[#7a0a0a] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a0a0a]/15 min-h-[46px]"
                   />
                   <button
                     type="button"
-                    class="toggle-pwd absolute right-3 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 cursor-pointer"
+                    class="toggle-pwd absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 cursor-pointer"
                   >
                     Lihat
                   </button>
@@ -263,7 +291,7 @@
               <button
                 type="submit"
                 id="loginSubmitBtn"
-                class="mt-2 w-full rounded-xl bg-brand-red py-3 text-xs sm:text-sm font-bold text-white shadow-sm transition cursor-pointer"
+                class="mt-2 w-full rounded-xl bg-brand-red py-3 text-sm font-bold text-white shadow-sm transition cursor-pointer min-h-[46px] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Masuk ke Dashboard
               </button>
@@ -276,7 +304,7 @@
               </p>
             </form>
 
-            <form id="registerForm" method="POST" action="/admin/register" class="fade-in hidden mt-6 space-y-3.5">
+            <form id="registerForm" method="POST" action="/admin/register" class="fade-in hidden mt-5 sm:mt-6 space-y-3.5">
               <input type="hidden" id="registerRoleInput" name="role" value="{{ role or 'kasir' }}" />
 
               <div>
@@ -286,7 +314,7 @@
                   name="email"
                   required
                   placeholder="masukkan email wajib @gmail.com"
-                  class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs sm:text-sm text-slate-900 placeholder-slate-400 transition focus:border-[#7a0a0a] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a0a0a]/15"
+                  class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-[15px] sm:text-sm text-slate-900 placeholder-slate-400 transition focus:border-[#7a0a0a] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a0a0a]/15 min-h-[44px]"
                 />
               </div>
 
@@ -299,11 +327,11 @@
                     required
                     minlength="6"
                     placeholder="Minimal 6 karakter"
-                    class="pwd-field w-full rounded-xl border border-slate-200 bg-slate-50 pl-4 pr-16 py-2.5 text-xs sm:text-sm text-slate-900 placeholder-slate-400 transition focus:border-[#7a0a0a] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a0a0a]/15"
+                    class="pwd-field w-full rounded-xl border border-slate-200 bg-slate-50 pl-4 pr-20 py-2.5 text-[15px] sm:text-sm text-slate-900 placeholder-slate-400 transition focus:border-[#7a0a0a] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a0a0a]/15 min-h-[44px]"
                   />
                   <button
                     type="button"
-                    class="toggle-pwd absolute right-3 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 cursor-pointer"
+                    class="toggle-pwd absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 cursor-pointer"
                   >
                     Lihat
                   </button>
@@ -317,14 +345,14 @@
                   name="reg_token"
                   required
                   placeholder="Masukkan token rahasia"
-                  class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs sm:text-sm text-slate-900 placeholder-slate-400 transition focus:border-[#7a0a0a] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a0a0a]/15"
+                  class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-[15px] sm:text-sm text-slate-900 placeholder-slate-400 transition focus:border-[#7a0a0a] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a0a0a]/15 min-h-[44px]"
                 />
               </div>
 
               <button
                 type="submit"
                 id="registerSubmitBtn"
-                class="mt-2 w-full rounded-xl bg-maroon-active hover:bg-[#5b0606] py-3 text-xs sm:text-sm font-bold text-white shadow-sm transition cursor-pointer"
+                class="mt-2 w-full rounded-xl bg-maroon-active hover:bg-[#5b0606] py-3 text-sm font-bold text-white shadow-sm transition cursor-pointer min-h-[46px]"
               >
                 Daftarkan Akun Staf
               </button>
@@ -337,10 +365,10 @@
               </p>
             </form>
 
-            <form id="forgotForm" method="POST" action="/admin/forgot-password" class="fade-in hidden mt-6 space-y-4">
+            <form id="forgotForm" method="POST" action="/admin/forgot-password" class="fade-in hidden mt-5 sm:mt-6 space-y-4">
               <input type="hidden" id="forgotRoleInput" name="role" value="{{ role or 'kasir' }}" />
 
-              <div class="rounded-2xl border border-amber-200 bg-amber-50/80 p-3.5 text-xs text-amber-900">
+              <div class="rounded-2xl border border-amber-200 bg-amber-50/80 p-3.5 text-xs text-amber-900 leading-relaxed">
                 Masukkan email staf <b>@gmail.com</b> yang terdaftar. Kode OTP 6 digit akan dikirim untuk reset kata sandi.
               </div>
 
@@ -353,13 +381,13 @@
                   autocomplete="email"
                   placeholder="contoh: kasir01@gmail.com"
                   value="{{ email or '' }}"
-                  class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs sm:text-sm text-slate-900 placeholder-slate-400 transition focus:border-[#7a0a0a] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a0a0a]/15"
+                  class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[15px] sm:text-sm text-slate-900 placeholder-slate-400 transition focus:border-[#7a0a0a] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a0a0a]/15 min-h-[46px]"
                 />
               </div>
 
               <button
                 type="submit"
-                class="w-full rounded-xl bg-brand-red py-3 text-xs sm:text-sm font-bold text-white shadow-sm transition cursor-pointer"
+                class="w-full rounded-xl bg-brand-red py-3 text-sm font-bold text-white shadow-sm transition cursor-pointer min-h-[46px]"
               >
                 Kirim Kode OTP
               </button>
@@ -372,10 +400,10 @@
               </p>
             </form>
 
-            <form id="resetForm" method="POST" action="/admin/reset-password" class="fade-in hidden mt-6 space-y-4">
+            <form id="resetForm" method="POST" action="/admin/reset-password" class="fade-in hidden mt-5 sm:mt-6 space-y-4">
               <input type="hidden" id="resetRoleInput" name="role" value="{{ role or 'kasir' }}" />
 
-              <div class="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-3.5 text-xs text-emerald-900">
+              <div class="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-3.5 text-xs text-emerald-900 leading-relaxed">
                 Kode OTP 6 digit telah dikirim ke <b>{{ email or 'email Anda' }}</b> (berlaku 5 menit).
               </div>
 
@@ -389,7 +417,7 @@
                   pattern="[0-9]{6}"
                   maxlength="6"
                   placeholder="Masukkan 6 digit angka"
-                  class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-center tracking-[0.35em] text-sm sm:text-base font-extrabold text-slate-900 placeholder-slate-400 transition focus:border-[#7a0a0a] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a0a0a]/15"
+                  class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-center tracking-[0.35em] text-base font-extrabold text-slate-900 placeholder-slate-400 transition focus:border-[#7a0a0a] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a0a0a]/15 min-h-[48px]"
                 />
               </div>
 
@@ -402,11 +430,11 @@
                     required
                     minlength="6"
                     placeholder="Minimal 6 karakter"
-                    class="pwd-field w-full rounded-xl border border-slate-200 bg-slate-50 pl-4 pr-16 py-3 text-xs sm:text-sm text-slate-900 placeholder-slate-400 transition focus:border-[#7a0a0a] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a0a0a]/15"
+                    class="pwd-field w-full rounded-xl border border-slate-200 bg-slate-50 pl-4 pr-20 py-3 text-[15px] sm:text-sm text-slate-900 placeholder-slate-400 transition focus:border-[#7a0a0a] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a0a0a]/15 min-h-[46px]"
                   />
                   <button
                     type="button"
-                    class="toggle-pwd absolute right-3 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 cursor-pointer"
+                    class="toggle-pwd absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 cursor-pointer"
                   >
                     Lihat
                   </button>
@@ -415,7 +443,7 @@
 
               <button
                 type="submit"
-                class="w-full rounded-xl bg-maroon-active hover:bg-[#5b0606] py-3 text-xs sm:text-sm font-bold text-white shadow-sm transition cursor-pointer"
+                class="w-full rounded-xl bg-maroon-active hover:bg-[#5b0606] py-3 text-sm font-bold text-white shadow-sm transition cursor-pointer min-h-[46px]"
               >
                 Simpan Password Baru
               </button>
@@ -432,6 +460,19 @@
       </div>
     </div>
   </main>
+
+  <div
+    id="inspectTrapOverlay"
+    class="hidden fixed inset-0 z-50 bg-slate-950/95 text-white flex items-center justify-center p-6 text-center"
+  >
+    <div class="max-w-md space-y-3 rounded-3xl border border-white/15 bg-white/5 p-6">
+      <div class="font-tiro text-2xl">MEJA<span class="text-brand-red">PASS</span></div>
+      <h2 class="text-lg font-extrabold">Akses Inspeksi Dibatasi</h2>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Halaman portal staf memakai pelindung antarmuka. Tutup panel inspeksi lalu muat ulang halaman untuk melanjutkan.
+      </p>
+    </div>
+  </div>
 </div>
 {% endblock %}
 
@@ -480,6 +521,9 @@
   const roleBadge = document.getElementById("roleBadge");
   const panelTitle = document.getElementById("panelTitle");
   const panelDesc = document.getElementById("panelDesc");
+  const mobileRoleBadge = document.getElementById("mobileRoleBadge");
+  const mobilePanelTitle = document.getElementById("mobilePanelTitle");
+  const mobilePanelDesc = document.getElementById("mobilePanelDesc");
   const panelRoute = document.getElementById("panelRoute");
   const panelFeatures = document.getElementById("panelFeatures");
   const formRoleSubtitle = document.getElementById("formRoleSubtitle");
@@ -497,6 +541,118 @@
   const resetForm = document.getElementById("resetForm");
   const linkToRegister = document.getElementById("linkToRegister");
   const linkToLogin = document.getElementById("linkToLogin");
+  const loginSubmitBtn = document.getElementById("loginSubmitBtn");
+  const loginLockNotice = document.getElementById("loginLockNotice");
+  const lockCountdown = document.getElementById("lockCountdown");
+
+  const MAX_FAILED_ATTEMPTS = 3;
+  const LOCK_DURATION_MS = 2 * 60 * 1000;
+  const AUTH_STATE_KEY = "mejapass_staff_login_guard_v1";
+  let lockIntervalId = null;
+
+  function readAuthState() {
+    try {
+      const raw = sessionStorage.getItem(AUTH_STATE_KEY) || localStorage.getItem(AUTH_STATE_KEY);
+      if (!raw) return { fails: 0, lockUntil: 0 };
+      const parsed = JSON.parse(raw);
+      return {
+        fails: Number(parsed.fails) || 0,
+        lockUntil: Number(parsed.lockUntil) || 0
+      };
+    } catch (_) {
+      return { fails: 0, lockUntil: 0 };
+    }
+  }
+
+  function writeAuthState(state) {
+    const payload = JSON.stringify({
+      fails: Math.max(0, Number(state.fails) || 0),
+      lockUntil: Math.max(0, Number(state.lockUntil) || 0)
+    });
+    try { sessionStorage.setItem(AUTH_STATE_KEY, payload); } catch (_) {}
+    try { localStorage.setItem(AUTH_STATE_KEY, payload); } catch (_) {}
+  }
+
+  function formatMmSs(ms) {
+    const totalSec = Math.max(0, Math.ceil(ms / 1000));
+    const mm = String(Math.floor(totalSec / 60)).padStart(2, "0");
+    const ss = String(totalSec % 60).padStart(2, "0");
+    return `${mm}:${ss}`;
+  }
+
+  function syncLoginLockUI() {
+    const state = readAuthState();
+    const now = Date.now();
+    const remaining = state.lockUntil - now;
+
+    if (remaining > 0) {
+      loginLockNotice.classList.remove("hidden");
+      lockCountdown.textContent = formatMmSs(remaining);
+      loginSubmitBtn.disabled = true;
+      loginForm.querySelectorAll("input").forEach((inp) => { inp.disabled = true; });
+      if (!lockIntervalId) {
+        lockIntervalId = setInterval(syncLoginLockUI, 500);
+      }
+    } else {
+      if (state.lockUntil > 0) {
+        writeAuthState({ fails: 0, lockUntil: 0 });
+      }
+      loginLockNotice.classList.add("hidden");
+      loginSubmitBtn.disabled = false;
+      loginForm.querySelectorAll("input").forEach((inp) => { inp.disabled = false; });
+      if (lockIntervalId) {
+        clearInterval(lockIntervalId);
+        lockIntervalId = null;
+      }
+    }
+  }
+
+  const serverErrorBanner = document.getElementById("serverErrorBanner");
+  if (serverErrorBanner && "{{ mode or 'login' }}" === "login") {
+    const state = readAuthState();
+    if (Date.now() >= state.lockUntil) {
+      const nextFails = state.fails + 1;
+      if (nextFails >= MAX_FAILED_ATTEMPTS) {
+        writeAuthState({ fails: MAX_FAILED_ATTEMPTS, lockUntil: Date.now() + LOCK_DURATION_MS });
+      } else {
+        writeAuthState({ fails: nextFails, lockUntil: 0 });
+      }
+    }
+  }
+
+  loginForm.addEventListener("submit", (e) => {
+    const state = readAuthState();
+    if (state.lockUntil > Date.now()) {
+      e.preventDefault();
+      syncLoginLockUI();
+    }
+  });
+
+  // Satpam antarmuka (penghalang ringan, bukan jaminan keamanan sisi server)
+  const shieldEl = document.getElementById("staffAuthShield");
+  const trapOverlay = document.getElementById("inspectTrapOverlay");
+
+  shieldEl.addEventListener("contextmenu", (e) => e.preventDefault());
+  document.addEventListener("keydown", (e) => {
+    const k = String(e.key || "").toLowerCase();
+    const isDevCombo =
+      e.key === "F12" ||
+      (e.ctrlKey && e.shiftKey && ["i", "j", "c", "k"].includes(k)) ||
+      (e.metaKey && e.altKey && ["i", "j", "c"].includes(k)) ||
+      ((e.ctrlKey || e.metaKey) && k === "u");
+    if (isDevCombo) {
+      e.preventDefault();
+      trapOverlay.classList.remove("hidden");
+    }
+  });
+
+  setInterval(() => {
+    const widthGap = window.outerWidth - window.innerWidth > 180;
+    const heightGap = window.outerHeight - window.innerHeight > 180;
+    if (widthGap || heightGap) {
+      trapOverlay.classList.remove("hidden");
+    }
+  }, 1200);
 
   function selectRole(roleKey) {
     const cfg = ROLE_CONFIG[roleKey] ? roleKey : "kasir";
@@ -510,6 +666,9 @@
     roleBadge.textContent = data.badge;
     panelTitle.textContent = data.title;
     panelDesc.textContent = data.desc;
+    if (mobileRoleBadge) mobileRoleBadge.textContent = data.badge;
+    if (mobilePanelTitle) mobilePanelTitle.textContent = data.title;
+    if (mobilePanelDesc) mobilePanelDesc.textContent = data.desc;
     panelRoute.textContent = data.route;
     formRoleSubtitle.textContent = data.sub;
 
@@ -582,7 +741,6 @@
 
   selectRole(loginRoleInput.value || "kasir");
   setAuthMode("{{ mode or 'login' }}");
+  syncLoginLockUI();
 </script>
 {% endblock %}
-
-

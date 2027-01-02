@@ -1,50 +1,57 @@
-// [MODUL 1 - CORE] Menyimpan state global, helper DOM singkat, format uang, dan pemanggil API
+// [MODUL 1 - CORE] State terpusat, helper DOM, format uang, dan wrapper API
 (() => {
   const PARKIRAN_STORAGE_KEY = "mejapass_parkiran_display_v1";
 
-  // Pusat data sementara di browser (pesanan, menu, meja, pengaturan, status parkiran)
-  const state = {
-    activeTab: "orders",
-    orderFilter: "all",
-    orderSearch: "",
-    menuCategory: "Semua",
-    menuSearch: "",
-    orders: [],
-    selectedOrderId: null,
-    menus: [],
-    tables: [],
-    settings: {
-      store_name: "MEJAPASS Kedai Utama",
-      wa_footer: "Terima kasih telah berkunjung ke MEJAPASS!",
-      receipt_note: "Terima kasih telah berkunjung ke MEJAPASS!",
-      force_takeaway: 0,
+  const Kasir = (window.Kasir = window.Kasir || {});
+  const state = (Kasir.state = Object.assign(
+    {
+      activeTab: "orders",
+      orderFilter: "all",
+      orderSearch: "",
+      menuCategory: "Semua",
+      menuSearch: "",
+      orders: [],
+      selectedOrderId: null,
+      menus: [],
+      tables: [],
+      promos: [],
+      settings: {
+        store_name: "MEJAPASS Kedai Utama",
+        wa_footer: "Terima kasih telah berkunjung ke MEJAPASS!",
+        receipt_note: "Terima kasih telah berkunjung ke MEJAPASS!",
+        force_takeaway: 0,
+      },
+      parkiran: {
+        gate_color: "green",
+        mode: "green",
+        canDineIn: true,
+        welcome_text: "Selamat Datang di MEJAPASS",
+        welcomeText: "Selamat Datang di MEJAPASS",
+        parking_status: "Longgar",
+        parkingStatus: "Longgar",
+        parking_slots: 0,
+        parkingSlots: 0,
+        announcement: "Silakan masuk & scan QR di meja kosong.",
+        ad_promo_id: "",
+      },
+      activeTableModalNo: null,
+      webcamStream: null,
+      matchedScanOrder: null,
     },
-    parkiran: {
-      mode: "green",
-      canDineIn: true,
-      welcomeText: "BISA MAKAN DI TEMPAT",
-      parkingStatus: "Longgar",
-      parkingSlots: 18,
-      announcement: "Silakan masuk & scan QR di meja kosong.",
-    },
-    activeTableModalNo: null,
-    webcamStream: null,
-    matchedScanOrder: null,
-  };
+    Kasir.state || {}
+  ));
 
-  // Helper singkat pengganti document.getElementById agar kode lebih pendek
   const $ = (id) => document.getElementById(id);
   const formatRp = (num) => "Rp " + Number(num || 0).toLocaleString("id-ID");
 
-  // Mencegah XSS saat merender teks dari database/input ke HTML
   const escapeHtml = (str) =>
     String(str ?? "")
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
 
-  // Menyaring data ganda berdasarkan fungsi kunci (dipakai agar katalog menu tidak duplikat)
   const uniqBy = (arr, keyFn) => {
     const seen = new Set();
     return (Array.isArray(arr) ? arr : []).filter((item) => {
@@ -66,7 +73,6 @@
         ].join("|")
     );
 
-  // Notifikasi melayang (toast) di pojok kanan bawah
   function showToast(message, type = "info") {
     const container = $("toast-container");
     if (!container) return;
@@ -82,16 +88,68 @@
     setTimeout(() => el.remove(), 3400);
   }
 
-  // Wrapper fetch JSON standar agar tidak mengulang header & cek error berulang kali
   async function apiRequest(url, options = {}) {
     const res = await fetch(url, {
+      cache: "no-store",
+      credentials: "same-origin",
       headers: { "Content-Type": "application/json", ...(options.headers || {}) },
       ...options,
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || data.error) throw new Error(data.error || `Request gagal (${res.status})`);
+    if (!res.ok || data.error || data.ok === false) {
+      throw new Error(data.error || data.message || `Request gagal (${res.status})`);
+    }
     return data;
   }
 
-  window.KasirCore = { PARKIRAN_STORAGE_KEY, state, $, formatRp, escapeHtml, dedupeMenus, showToast, apiRequest };
+  async function fetchOrdersFromApi() {
+    try {
+      const data = await apiRequest("/api/orders");
+      const list = Array.isArray(data) ? data : Array.isArray(data?.orders) ? data.orders : [];
+      const norm = window.KasirOrdersScan?.normalizeOrder;
+      state.orders = typeof norm === "function" ? list.map(norm) : list;
+    } catch (_) {}
+    return state.orders;
+  }
+
+  async function loadAllDashboardData() {
+    await fetchOrdersFromApi();
+    try {
+      const menuRes = await apiRequest("/api/menus");
+      state.menus = dedupeMenus(Array.isArray(menuRes?.menus) ? menuRes.menus : []);
+    } catch (_) {}
+
+    try {
+      const promoRes = await apiRequest("/api/admin/promos");
+      state.promos = Array.isArray(promoRes?.promos) ? promoRes.promos : [];
+      Kasir.syncParkiranPromos?.(state.promos);
+    } catch (_) {}
+
+    window.KasirOrdersScan?.renderMetrics?.();
+    window.KasirOrdersScan?.renderOrders?.();
+    window.KasirMenusParkiran?.renderMenusTable?.();
+    window.KasirMenusParkiran?.syncManualOrderMenuSelect?.();
+  }
+
+  window.loadAllDashboardData = loadAllDashboardData;
+  Kasir.toast = showToast;
+  Kasir.api = apiRequest;
+  Kasir.loadAll = loadAllDashboardData;
+
+  window.KasirCore = {
+    PARKIRAN_STORAGE_KEY,
+    state,
+    $,
+    formatRp,
+    escapeHtml,
+    dedupeMenus,
+    showToast,
+    apiRequest,
+    fetchOrdersFromApi,
+    loadAllDashboardData,
+  };
+
+  document.addEventListener("DOMContentLoaded", () => {
+    loadAllDashboardData();
+  });
 })();

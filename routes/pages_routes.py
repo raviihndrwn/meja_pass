@@ -141,7 +141,6 @@ def _load_store_settings(db) -> dict:
             settings[key] = row["setting_value"]
     return settings
 
-
 def _resolve_effective_role(email: str, db_role: str) -> str:
     role = (db_role or "kasir").strip().lower()
     if role not in VALID_ROLES:
@@ -664,4 +663,10 @@ def dashboard_dapur():
 
 @pages_bp.route("/parkiran", methods=["GET"])
 def parkiran_display_page():
-    return render_template("parkiran.html")
+    db = get_db()
+    try:
+        _ensure_system_tables(db)
+        store_settings = _load_store_settings(db)
+    finally:
+        db.close()
+    return render_template("parkiran.html", settings=store_settings)
