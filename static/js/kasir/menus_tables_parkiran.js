@@ -20,6 +20,10 @@
   state.promos = Array.isArray(state.promos) ? state.promos : [];
   state.parkiran = state.parkiran || {};
 
+  function clearCacheSafe() {
+    window.KasirCore?.clearSnapshotCache?.();
+  }
+
   function resolveDisplayCategory(cat, name) {
     const lowerName = String(name || "").toLowerCase();
     if (lowerName.includes("kentang")) return "Cemilan";
@@ -45,17 +49,8 @@
   function normalizeMenuItem(m) {
     if (!m || typeof m !== "object") return m;
     const category = resolveDisplayCategory(m.category, m.name);
-    const is_bundle =
-      category === "Paket"
-        ? 1
-        : Number(m.is_bundle ?? 0) === 1
-          ? 1
-          : 0;
-    return {
-      ...m,
-      category,
-      is_bundle,
-    };
+    const is_bundle = category === "Paket" ? 1 : Number(m.is_bundle ?? 0) === 1 ? 1 : 0;
+    return { ...m, category, is_bundle };
   }
 
   function isMenuAvailable(m) {
@@ -108,12 +103,23 @@
     }
     const sel = $("mo-menu-item");
     if (!sel) return;
+    const uniqueMenus = dedupeMenus(state.menus);
+    const availableMenus = uniqueMenus.filter(isMenuAvailable);
+    const list = availableMenus.length ? availableMenus : uniqueMenus;
     const frag = document.createDocumentFragment();
-    for (const m of state.menus || []) {
+
+    if (!list.length) {
       const opt = document.createElement("option");
-      opt.value = String(Number(m.id));
-      opt.textContent = `${m.name} — ${formatRp(m.price)}`;
+      opt.value = "";
+      opt.textContent = "Menu belum tersedia";
       frag.appendChild(opt);
+    } else {
+      for (const m of list) {
+        const opt = document.createElement("option");
+        opt.value = String(Number(m.id));
+        opt.textContent = `${m.name} — ${formatRp(m.price)}`;
+        frag.appendChild(opt);
+      }
     }
     sel.replaceChildren(frag);
   }
@@ -241,11 +247,12 @@
 
     $("menus-table-body")?.addEventListener("click", async (e) => {
       const btn = e.target.closest("[data-toggle-menu-id]");
-      if (!btn) return;
+      if (!btn || btn.disabled) return;
       const id = btn.getAttribute("data-toggle-menu-id");
       const nextAvail = btn.getAttribute("data-next-available") === "1";
 
       const prevMenus = [...state.menus];
+      btn.disabled = true;
       state.menus = state.menus.map((m) =>
         String(m.id) === String(id) ? { ...m, is_available: nextAvail ? 1 : 0 } : m
       );
@@ -257,21 +264,25 @@
           method: "PATCH",
           body: JSON.stringify({ is_available: nextAvail ? 1 : 0 }),
         });
+        clearCacheSafe();
         showToast(`Stok menu #${id} diperbarui.`, "success");
       } catch (err) {
         state.menus = prevMenus;
         renderMenusTable(true);
         syncMetrics();
         showToast("Gagal ubah stok: " + err.message, "error");
+      } finally {
+        btn.disabled = false;
       }
     });
 
-    $("add-menu-form")?.addEventListener("submit", async (e) => {
+    const addMenuForm = $("add-menu-form");
+    addMenuForm?.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (isSubmittingMenu) return;
 
-      const form = e.currentTarget;
-      const submitBtn = form.querySelector('button[type="submit"]');
+      const formEl = addMenuForm || e.currentTarget;
+      const submitBtn = formEl?.querySelector('button[type="submit"]');
       const name = $("new-menu-name")?.value.trim();
       const rawCat = $("new-menu-cat")?.value || "Makanan";
       const displayCat = resolveDisplayCategory(rawCat, name);
@@ -310,7 +321,8 @@
           }),
         });
 
-        form.reset();
+        formEl?.reset();
+        clearCacheSafe();
         state.menuCategory = displayCat;
         if (res?.menu) {
           state.menus = dedupeMenus([normalizeMenuItem(res.menu), ...state.menus]);
@@ -423,6 +435,7 @@
         method: "PATCH",
         body: JSON.stringify(payload),
       });
+      clearCacheSafe();
       showToast(successMsg, "success");
       closeTableModal();
       if (payload.reset_session || payload.status === "empty") {
@@ -630,15 +643,8 @@
     try {
       const data = await apiRequest("/api/settings", { timeoutMs: 5500 });
       const s = data?.settings || data || {};
-      state.parkiran = {
-        ...state.parkiran,
-        gate_color: s.gate_color || "green",
-        welcome_text: s.welcome_text || "",
-        parking_status: s.parking_status || "Longgar",
-        parking_slots: Number(s.parking_slots ?? 0),
-        announcement: s.announcement || "",
-        ad_promo_id: s.ad_promo_id || "",
-      };
+      const norm = window.KasirCore?.normalizeParkiranState;
+      state.parkiran = typeof norm === "function" ? norm(s, state.parkiran) : { ...state.parkiran, ...s };
       hydrateParkiranFormFromState();
     } catch (_) {
       hydrateParkiranFormFromState();
@@ -662,11 +668,13 @@
       el?.addEventListener("change", renderParkiranPreview);
     });
 
-    $("parkiran-form")?.addEventListener("submit", async (e) => {
+    const parkiranForm = $("parkiran-form");
+    parkiranForm?.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (isSavingParkiran) return;
 
-      const submitBtn = e.currentTarget.querySelector('button[type="submit"]');
+      const formEl = parkiranForm || e.currentTarget;
+      const submitBtn = formEl?.querySelector('button[type="submit"]');
       const payload = {
         gate_color: state.parkiran.gate_color === "red" ? "red" : "green",
         welcome_text: $("pk-welcome-text")?.value.trim() || "",
@@ -687,7 +695,9 @@
           method: "PATCH",
           body: JSON.stringify(payload),
         });
-        state.parkiran = { ...state.parkiran, ...payload };
+        clearCacheSafe();
+        const norm = window.KasirCore?.normalizeParkiranState;
+        state.parkiran = typeof norm === "function" ? norm(payload, state.parkiran) : { ...state.parkiran, ...payload };
         try {
           localStorage.setItem(
             window.KasirCore.PARKIRAN_STORAGE_KEY,

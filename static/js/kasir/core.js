@@ -4,6 +4,7 @@
   const CACHE_STORAGE_KEY = "mejapass_kasir_cache_v1";
   const CACHE_TTL_MS = 15000;
   const DEFAULT_TIMEOUT_MS = 7000;
+  const MAX_TOASTS = 4;
 
   const Kasir = (window.Kasir = window.Kasir || {});
   const state = (Kasir.state = Object.assign(
@@ -56,6 +57,28 @@
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#39;");
 
+  function normalizeParkiranState(raw = {}, base = state.parkiran) {
+    const gateColor = raw.gate_color === "red" || raw.mode === "red" ? "red" : "green";
+    const welcome = raw.welcome_text ?? raw.welcomeText ?? base.welcome_text ?? "";
+    const status = raw.parking_status ?? raw.parkingStatus ?? base.parking_status ?? "Longgar";
+    const slots = Math.max(0, Number(raw.parking_slots ?? raw.parkingSlots ?? base.parking_slots ?? 0));
+    return {
+      ...base,
+      ...raw,
+      gate_color: gateColor,
+      mode: gateColor,
+      canDineIn: gateColor === "green",
+      welcome_text: welcome,
+      welcomeText: welcome,
+      parking_status: status,
+      parkingStatus: status,
+      parking_slots: slots,
+      parkingSlots: slots,
+      announcement: raw.announcement ?? base.announcement ?? "",
+      ad_promo_id: raw.ad_promo_id ?? base.ad_promo_id ?? "",
+    };
+  }
+
   function dedupeMenus(rawMenus) {
     if (!Array.isArray(rawMenus) || rawMenus.length === 0) return [];
     const byId = new Map();
@@ -88,26 +111,34 @@
       error: "border-red-300 bg-red-900 text-white",
       info: "border-slate-700 bg-slate-900 text-white",
     };
+    while (container.children.length >= MAX_TOASTS) {
+      container.firstElementChild?.remove();
+    }
     const el = document.createElement("div");
     el.className = `fade-in pointer-events-auto rounded-2xl border px-4 py-3 text-xs font-bold shadow-xl ${tone[type] || tone.info}`;
-    el.textContent = message;
+    el.textContent = String(message ?? "");
     container.appendChild(el);
     setTimeout(() => el.remove(), 3000);
   }
 
   async function apiRequest(url, options = {}) {
-    const method = String(options.method || "GET").toUpperCase();
     const timeoutMs = Number(options.timeoutMs || DEFAULT_TIMEOUT_MS);
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
 
     try {
-      const { timeoutMs: _ignored, ...fetchOpts } = options;
+      const { timeoutMs: _ignored, headers: customHeaders, body, ...fetchOpts } = options;
+      const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+      const headers = {
+        ...(body && !isFormData ? { "Content-Type": "application/json" } : {}),
+        ...(customHeaders || {}),
+      };
       const res = await fetch(url, {
         cache: "no-store",
         credentials: "same-origin",
         signal: ctrl.signal,
-        headers: { "Content-Type": "application/json", ...(fetchOpts.headers || {}) },
+        headers,
+        body,
         ...fetchOpts,
       });
       const data = await res.json().catch(() => ({}));
@@ -123,6 +154,12 @@
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  function clearSnapshotCache() {
+    try {
+      sessionStorage.removeItem(CACHE_STORAGE_KEY);
+    } catch (_) {}
   }
 
   function readSnapshotCache() {
@@ -160,7 +197,7 @@
     if (Array.isArray(snap.tables)) state.tables = snap.tables;
     if (Array.isArray(snap.promos)) state.promos = snap.promos;
     if (snap.parkiran && typeof snap.parkiran === "object") {
-      state.parkiran = { ...state.parkiran, ...snap.parkiran };
+      state.parkiran = normalizeParkiranState(snap.parkiran, state.parkiran);
     }
     return true;
   }
@@ -234,15 +271,7 @@
     if (settingsRes !== null) {
       const s = settingsRes?.settings || settingsRes || {};
       state.settings = { ...state.settings, ...(s.store_name ? { store_name: s.store_name } : {}) };
-      state.parkiran = {
-        ...state.parkiran,
-        gate_color: s.gate_color || state.parkiran.gate_color || "green",
-        welcome_text: s.welcome_text ?? state.parkiran.welcome_text ?? "",
-        parking_status: s.parking_status || state.parkiran.parking_status || "Longgar",
-        parking_slots: Number(s.parking_slots ?? state.parkiran.parking_slots ?? 0),
-        announcement: s.announcement ?? state.parkiran.announcement ?? "",
-        ad_promo_id: s.ad_promo_id ?? state.parkiran.ad_promo_id ?? "",
-      };
+      state.parkiran = normalizeParkiranState(s, state.parkiran);
     }
 
     writeSnapshotCache();
@@ -250,7 +279,8 @@
   }
 
   async function loadAllDashboardData(options = {}) {
-    const { includeSecondary = true, silent = false } = options;
+    const { includeSecondary = true, silent = false, force = false } = options;
+    if (force) clearSnapshotCache();
     if (inflightLoad) return inflightLoad;
 
     inflightLoad = (async () => {
@@ -275,7 +305,9 @@
           : Array.isArray(menusRes)
           ? menusRes
           : [];
-        state.menus = dedupeMenus(rawMenus);
+        const normMenu = window.KasirMenusParkiran?.normalizeMenuItem;
+        const mapped = typeof normMenu === "function" ? rawMenus.map(normMenu) : rawMenus;
+        state.menus = dedupeMenus(mapped);
       }
 
       writeSnapshotCache();
@@ -296,6 +328,7 @@
   Kasir.toast = showToast;
   Kasir.api = apiRequest;
   Kasir.loadAll = loadAllDashboardData;
+  Kasir.clearCache = clearSnapshotCache;
 
   window.KasirCore = {
     PARKIRAN_STORAGE_KEY,
@@ -304,8 +337,10 @@
     formatRp,
     escapeHtml,
     dedupeMenus,
+    normalizeParkiranState,
     showToast,
     apiRequest,
+    clearSnapshotCache,
     fetchOrdersFromApi,
     loadAllDashboardData,
     renderAllViews,
@@ -319,5 +354,3 @@
     loadAllDashboardData({ includeSecondary: true });
   });
 })();
-
-

@@ -3,7 +3,7 @@ from dotenv import load_dotenv
 from flask import Flask, redirect, url_for
 from db import init_db
 from routes.pages_routes import pages_bp
-from routes.api_routes import api_bp
+from routes import api_bp
 
 load_dotenv()
 

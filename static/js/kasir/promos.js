@@ -5,11 +5,20 @@
 
   let isSavingPromo = false;
   let eventsBound = false;
+  const inflightPromoIds = new Set();
+
+  function clearCacheSafe() {
+    window.KasirCore?.clearSnapshotCache?.();
+  }
 
   function syncParkiranPromos() {
     if (typeof Kasir.syncParkiranPromos === "function") {
       Kasir.syncParkiranPromos(state.promos);
     }
+  }
+
+  function isPromoActive(promo) {
+    return promo?.is_active === true || Number(promo?.is_active) === 1;
   }
 
   function toPreviewDriveUrl(raw) {
@@ -18,7 +27,9 @@
     const match =
       clean.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) ||
       clean.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-    return match ? `https://lh3.googleusercontent.com/d/${match[1]}=w400` : clean;
+    if (match) return `https://lh3.googleusercontent.com/d/${match[1]}=w400`;
+    if (/^https?:\/\//i.test(clean)) return clean;
+    return "";
   }
 
   function setPromoFeedback(msg, isError = false) {
@@ -51,11 +62,15 @@
       img.src = previewUrl;
       img.alt = "Preview";
       img.className = "w-full h-full object-cover";
-      img.addEventListener("error", () => {
-        visual.className =
-          "w-24 h-24 rounded-xl bg-stone-200 text-stone-600 p-2 flex items-center justify-center text-[10px] font-black shrink-0";
-        visual.textContent = "IMG ERR";
-      });
+      img.addEventListener(
+        "error",
+        () => {
+          visual.className =
+            "w-24 h-24 rounded-xl bg-stone-200 text-stone-600 p-2 flex items-center justify-center text-[10px] font-black shrink-0";
+          visual.textContent = "IMG ERR";
+        },
+        { once: true }
+      );
       visual.replaceChildren(img);
     } else {
       visual.className =
@@ -89,7 +104,7 @@
     if ($("promo-subtitle")) $("promo-subtitle").value = promo.subtitle || "";
     if ($("promo-cta")) $("promo-cta").value = promo.cta || "Lihat Paket →";
     if ($("promo-image-url")) $("promo-image-url").value = promo.image_url || "";
-    if ($("promo-is-active")) $("promo-is-active").checked = Number(promo.is_active) === 1;
+    if ($("promo-is-active")) $("promo-is-active").checked = isPromoActive(promo);
     if ($("btn-promo-submit")) $("btn-promo-submit").textContent = "Update Promo #" + promo.id;
     updatePromoPreview();
     $("promo-form")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -107,7 +122,8 @@
 
     list.innerHTML = promos
       .map((p) => {
-        const active = Number(p.is_active) === 1 || p.is_active === true;
+        const active = isPromoActive(p);
+        const busy = inflightPromoIds.has(Number(p.id));
         const statusBadge = active
           ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">AKTIF</span>'
           : '<span class="px-2 py-0.5 rounded-full bg-stone-200 text-stone-600 text-[10px] font-black">NONAKTIF</span>';
@@ -124,15 +140,15 @@
               <div class="text-xs text-stone-500 truncate">${escapeHtml(p.subtitle || "-")}</div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" data-toggle-id="${Number(p.id)}" data-next-active="${active ? 0 : 1}"
+              <button type="button" data-toggle-id="${Number(p.id)}" data-next-active="${active ? 0 : 1}" ${busy ? "disabled" : ""}
                 class="btn-press px-3 py-1.5 rounded-xl border border-stone-200 bg-white text-[11px] font-extrabold text-stone-700 hover:bg-stone-100 cursor-pointer disabled:opacity-50">
                 ${active ? "Nonaktifkan" : "Aktifkan"}
               </button>
-              <button type="button" data-edit-id="${Number(p.id)}"
-                class="btn-press px-3 py-1.5 rounded-xl bg-stone-900 text-white text-[11px] font-extrabold hover:bg-stone-800 cursor-pointer">
+              <button type="button" data-edit-id="${Number(p.id)}" ${busy ? "disabled" : ""}
+                class="btn-press px-3 py-1.5 rounded-xl bg-stone-900 text-white text-[11px] font-extrabold hover:bg-stone-800 cursor-pointer disabled:opacity-50">
                 Edit
               </button>
-              <button type="button" data-del-id="${Number(p.id)}"
+              <button type="button" data-del-id="${Number(p.id)}" ${busy ? "disabled" : ""}
                 class="btn-press px-3 py-1.5 rounded-xl bg-red-50 text-red-700 border border-red-200 text-[11px] font-extrabold hover:bg-red-100 cursor-pointer disabled:opacity-50">
                 Hapus
               </button>
@@ -157,7 +173,6 @@
     if (eventsBound) return;
     eventsBound = true;
 
-    // Event delegation di list promo (hanya dipasang 1 kali)
     $("promo-admin-list")?.addEventListener("click", async (e) => {
       const editBtn = e.target.closest("[data-edit-id]");
       if (editBtn) {
@@ -171,10 +186,11 @@
       const toggleBtn = e.target.closest("[data-toggle-id]");
       if (toggleBtn) {
         const id = Number(toggleBtn.dataset.toggleId);
+        if (!Number.isFinite(id) || id <= 0 || inflightPromoIds.has(id)) return;
         const nextActive = Number(toggleBtn.dataset.nextActive);
         const prevPromos = [...(state.promos || [])];
 
-        toggleBtn.disabled = true;
+        inflightPromoIds.add(id);
         state.promos = prevPromos.map((p) =>
           Number(p.id) === id ? { ...p, is_active: nextActive } : p
         );
@@ -186,6 +202,7 @@
             method: "PATCH",
             body: JSON.stringify({ is_active: nextActive }),
           });
+          clearCacheSafe();
           const msg = nextActive ? "Promo diaktifkan." : "Promo dinonaktifkan.";
           setPromoFeedback(msg);
           showToast(msg, "success");
@@ -195,6 +212,9 @@
           syncParkiranPromos();
           setPromoFeedback(err.message || "Gagal mengubah status promo.", true);
           showToast(err.message || "Gagal mengubah status promo.", "error");
+        } finally {
+          inflightPromoIds.delete(id);
+          renderAdminPromos();
         }
         return;
       }
@@ -202,10 +222,11 @@
       const delBtn = e.target.closest("[data-del-id]");
       if (delBtn) {
         const id = Number(delBtn.dataset.delId);
+        if (!Number.isFinite(id) || id <= 0 || inflightPromoIds.has(id)) return;
         if (!window.confirm("Hapus banner promo ini?")) return;
 
         const prevPromos = [...(state.promos || [])];
-        delBtn.disabled = true;
+        inflightPromoIds.add(id);
         state.promos = prevPromos.filter((p) => Number(p.id) !== id);
         if (Number($("promo-id")?.value) === id) resetPromoForm();
         renderAdminPromos();
@@ -213,6 +234,7 @@
 
         try {
           await apiRequest(`/api/admin/promos/${id}`, { method: "DELETE" });
+          clearCacheSafe();
           setPromoFeedback("Promo dihapus.");
           showToast("Promo dihapus.", "success");
         } catch (err) {
@@ -221,23 +243,33 @@
           syncParkiranPromos();
           setPromoFeedback(err.message || "Gagal menghapus promo.", true);
           showToast(err.message || "Gagal menghapus promo.", "error");
+        } finally {
+          inflightPromoIds.delete(id);
+          renderAdminPromos();
         }
       }
     });
 
-    $("promo-form")?.addEventListener("submit", async (e) => {
+    const promoForm = $("promo-form");
+    promoForm?.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (isSavingPromo) return;
 
       const submitBtn = $("btn-promo-submit");
       const promoId = String($("promo-id")?.value || "").trim();
+      const title = ($("promo-title")?.value || "").trim();
+      if (!title) {
+        setPromoFeedback("Judul promo wajib diisi.", true);
+        return;
+      }
+
       const payload = {
-        badge: ($("promo-badge")?.value || "").trim(),
+        badge: ($("promo-badge")?.value || "").trim() || "PROMO KEDAI",
         target_category: $("promo-target-category")?.value || "Paket",
         sort_order: Number($("promo-sort-order")?.value || 0),
-        title: ($("promo-title")?.value || "").trim(),
+        title,
         subtitle: ($("promo-subtitle")?.value || "").trim(),
-        cta: ($("promo-cta")?.value || "").trim(),
+        cta: ($("promo-cta")?.value || "").trim() || "Lihat Paket →",
         image_url: ($("promo-image-url")?.value || "").trim(),
         is_active: $("promo-is-active")?.checked ? 1 : 0,
       };
@@ -255,6 +287,7 @@
 
       try {
         await apiRequest(url, { method, body: JSON.stringify(payload) });
+        clearCacheSafe();
         const msg = promoId ? "Promo berhasil diperbarui." : "Promo baru berhasil ditambahkan.";
         setPromoFeedback(msg);
         showToast(msg, "success");
@@ -274,25 +307,29 @@
       }
     });
 
-    ["promo-badge", "promo-title", "promo-subtitle", "promo-cta", "promo-image-url"].forEach(
-      (id) => {
-        $(id)?.addEventListener("input", updatePromoPreview);
-      }
-    );
+    [
+      "promo-badge",
+      "promo-target-category",
+      "promo-title",
+      "promo-subtitle",
+      "promo-cta",
+      "promo-image-url",
+    ].forEach((id) => {
+      const el = $(id);
+      el?.addEventListener("input", updatePromoPreview);
+      el?.addEventListener("change", updatePromoPreview);
+    });
     $("btn-promo-reset")?.addEventListener("click", resetPromoForm);
     $("btn-promo-refresh")?.addEventListener("click", loadAdminPromos);
 
-    document.querySelectorAll('[data-workspace-tab="promos"], [data-mobile-tab="promos"]').forEach(
-      (el) => {
+    document
+      .querySelectorAll('[data-workspace-tab="promos"], [data-mobile-tab="promos"]')
+      .forEach((el) => {
         el.addEventListener("click", () => {
-          if (!Array.isArray(state.promos) || !state.promos.length) {
-            loadAdminPromos();
-          } else {
-            renderAdminPromos();
-          }
+          renderAdminPromos();
+          loadAdminPromos();
         });
-      }
-    );
+      });
   }
 
   window.KasirPromos = {
