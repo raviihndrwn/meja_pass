@@ -238,14 +238,14 @@ def meja_page(table_no):
 def admin_qr_meja_page():
     staff_info = session.get("staff") or {}
     role = (staff_info.get("role") or "").strip().lower()
-    is_privileged = role in PRIVILEGED_ROLES
-    invite_token = _get_reg_token_with_db_fallback() if is_privileged else ""
+    can_manage_invite = role in PRIVILEGED_ROLES
+    invite_token = _get_reg_token_with_db_fallback() if can_manage_invite else ""
 
     return render_template(
         "admin/qr_meja.html",
         staff=staff_info,
         staff_invite_token=invite_token,
-        can_manage_invite=is_privileged,
+        can_manage_invite=can_manage_invite,
     )
 
 
@@ -775,4 +775,5 @@ def parkiran_display_page():
     finally:
         db.close()
     return render_template("parkiran.html", settings=store_settings)
+
 

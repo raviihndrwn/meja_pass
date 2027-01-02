@@ -59,7 +59,7 @@
       <input
         id="base-origin"
         type="url"
-        placeholder="https://mejapass.vercel.app"
+        placeholder="https://meja-pass.vercel.app"
         class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[#E60000]"
       />
 
@@ -104,11 +104,11 @@
     </div>
   </header>
 
-  {% if staff and staff.role in ('owner', 'kepala_admin') %}
+  {% if can_manage_invite or (staff and (staff.role or '')|lower in ('owner', 'kepala_admin')) %}
   <!-- PANEL 1 LINK KHUSUS REGISTRASI STAF BARU (KHUSUS OWNER / KEPALA ADMIN) -->
   <section class="no-print bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-      <div class="space-y-1">
+      <div class="space-y-1 flex-1 min-w-0">
         <div class="inline-flex items-center gap-1.5 rounded-full bg-red-50 border border-red-200 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#7a0a0a]">
           Undangan Member Baru
         </div>
@@ -162,10 +162,16 @@
       </div>
 
       <div class="shrink-0 flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 p-3">
-        <div id="staff-invite-qr" class="p-1.5 bg-white rounded-xl border border-slate-100"></div>
+        <div id="staff-invite-qr" class="p-1.5 bg-white rounded-xl border border-slate-100 min-w-[120px] min-h-[120px] flex items-center justify-center"></div>
         <span class="mt-1.5 text-[10px] font-bold text-slate-500">QR Undangan Staf</span>
       </div>
     </div>
+  </section>
+  {% else %}
+  <!-- INFO JIKA BUKAN OWNER / KEPALA ADMIN -->
+  <section class="no-print bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 text-xs text-amber-900 font-semibold">
+    Panel QR &amp; link undangan staf hanya tampil untuk role <b>owner</b> atau <b>kepala_admin</b>.
+    Role akun aktif saat ini: <span class="font-mono">{{ (staff.role if staff else 'tidak terbaca') }}</span>.
   </section>
   {% endif %}
 
@@ -180,107 +186,112 @@
 
 <!-- LOGIKA GENERATOR & CETAK QR MEJA -->
 <script>
-  const originInput = document.getElementById("base-origin");
-  const startInput = document.getElementById("start-table");
-  const endInput = document.getElementById("end-table");
-  const gridEl = document.getElementById("qr-grid");
+  document.addEventListener("DOMContentLoaded", () => {
+    const originInput = document.getElementById("base-origin");
+    const startInput = document.getElementById("start-table");
+    const endInput = document.getElementById("end-table");
+    const gridEl = document.getElementById("qr-grid");
 
-  originInput.value = window.location.origin;
+    if (originInput) originInput.value = window.location.origin;
 
-  function buildQrCards() {
-    const rawOrigin = String(originInput.value || window.location.origin).trim().replace(/\/+$/, "");
-    const startNo = Math.max(1, Math.min(30, Number(startInput.value) || 1));
-    const endNo = Math.max(startNo, Math.min(30, Number(endInput.value) || 30));
+    function buildQrCards() {
+      if (!gridEl) return;
+      const rawOrigin = String(originInput?.value || window.location.origin).trim().replace(/\/+$/, "");
+      const startNo = Math.max(1, Math.min(30, Number(startInput?.value) || 1));
+      const endNo = Math.max(startNo, Math.min(30, Number(endInput?.value) || 30));
 
-    gridEl.innerHTML = "";
+      gridEl.innerHTML = "";
 
-    for (let n = startNo; n <= endNo; n++) {
-      const label = "MEJA " + String(n).padStart(2, "0");
-      const url = rawOrigin + "/meja/" + n;
-      const boxId = "qr-box-" + n;
+      for (let n = startNo; n <= endNo; n++) {
+        const label = "MEJA " + String(n).padStart(2, "0");
+        const url = rawOrigin + "/meja/" + n;
+        const boxId = "qr-box-" + n;
 
-      const card = document.createElement("div");
-      card.className = "qr-card bg-white rounded-2xl border border-slate-200 p-3.5 flex flex-col items-center text-center gap-2 shadow-xs";
-      card.innerHTML =
-        '<div class="px-3 py-1 rounded-full bg-[#E60000] text-white text-xs font-black tracking-wider">' + label + "</div>" +
-        '<div id="' + boxId + '" class="p-2 bg-white rounded-xl border border-slate-100"></div>' +
-        '<a href="' + url + '" target="_blank" rel="noopener" class="text-[10px] font-bold text-slate-600 break-all hover:underline">' + url + "</a>";
+        const card = document.createElement("div");
+        card.className = "qr-card bg-white rounded-2xl border border-slate-200 p-3.5 flex flex-col items-center text-center gap-2 shadow-xs";
+        card.innerHTML =
+          '<div class="px-3 py-1 rounded-full bg-[#E60000] text-white text-xs font-black tracking-wider">' + label + "</div>" +
+          '<div id="' + boxId + '" class="p-2 bg-white rounded-xl border border-slate-100"></div>' +
+          '<a href="' + url + '" target="_blank" rel="noopener" class="text-[10px] font-bold text-slate-600 break-all hover:underline">' + url + "</a>";
 
-      gridEl.appendChild(card);
+        gridEl.appendChild(card);
 
-      if (typeof QRCode === "function") {
-        new QRCode(document.getElementById(boxId), {
-          text: url,
-          width: 132,
-          height: 132,
-          colorDark: "#0f172a",
-          colorLight: "#ffffff",
-          correctLevel: QRCode.CorrectLevel.M,
-        });
+        if (typeof QRCode === "function") {
+          new QRCode(document.getElementById(boxId), {
+            text: url,
+            width: 132,
+            height: 132,
+            colorDark: "#0f172a",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.M,
+          });
+        }
       }
     }
-  }
 
-  const inviteRoleEl = document.getElementById("staff-invite-role");
-  const inviteTokenEl = document.getElementById("staff-invite-token");
-  const inviteUrlEl = document.getElementById("staff-invite-url");
-  const inviteQrEl = document.getElementById("staff-invite-qr");
-  const btnCopyStaffLink = document.getElementById("btn-copy-staff-link");
-  const btnOpenStaffLink = document.getElementById("btn-open-staff-link");
+    const inviteRoleEl = document.getElementById("staff-invite-role");
+    const inviteTokenEl = document.getElementById("staff-invite-token");
+    const inviteUrlEl = document.getElementById("staff-invite-url");
+    const inviteQrEl = document.getElementById("staff-invite-qr");
+    const btnCopyStaffLink = document.getElementById("btn-copy-staff-link");
+    const btnOpenStaffLink = document.getElementById("btn-open-staff-link");
 
-  function syncStaffInviteLink() {
-    if (!inviteUrlEl) return;
-    const rawOrigin = String(originInput.value || window.location.origin).trim().replace(/\/+$/, "");
-    const role = encodeURIComponent(inviteRoleEl?.value || "kasir");
-    const tokenRaw = String(inviteTokenEl?.value || "MEJAPASS-2026").trim();
-    const token = encodeURIComponent(tokenRaw);
-    const url = token
-      ? `${rawOrigin}/admin/daftar?token=${token}&role=${role}`
-      : `${rawOrigin}/admin/daftar?role=${role}`;
+    function syncStaffInviteLink() {
+      if (!inviteUrlEl) return;
+      const rawOrigin = String(originInput?.value || window.location.origin).trim().replace(/\/+$/, "");
+      const role = encodeURIComponent(inviteRoleEl?.value || "kasir");
+      const tokenRaw = String(inviteTokenEl?.value || "MEJAPASS-2026").trim();
+      const token = encodeURIComponent(tokenRaw);
+      const url = token
+        ? `${rawOrigin}/admin/daftar?token=${token}&role=${role}`
+        : `${rawOrigin}/admin/daftar?role=${role}`;
 
-    inviteUrlEl.value = url;
-    if (btnOpenStaffLink) btnOpenStaffLink.href = url;
+      inviteUrlEl.value = url;
+      if (btnOpenStaffLink) btnOpenStaffLink.href = url;
 
-    if (inviteQrEl && typeof QRCode === "function") {
-      inviteQrEl.innerHTML = "";
-      new QRCode(inviteQrEl, {
-        text: url,
-        width: 108,
-        height: 108,
-        colorDark: "#7a0a0a",
-        colorLight: "#ffffff",
-        correctLevel: QRCode.CorrectLevel.M,
-      });
+      if (inviteQrEl) {
+        inviteQrEl.innerHTML = "";
+        if (typeof QRCode === "function") {
+          new QRCode(inviteQrEl, {
+            text: url,
+            width: 108,
+            height: 108,
+            colorDark: "#7a0a0a",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.M,
+          });
+        } else {
+          inviteQrEl.innerHTML = '<span class="text-[10px] font-bold text-slate-400 text-center">QR lib gagal muat</span>';
+        }
+      }
     }
-  }
 
-  document.getElementById("btn-generate-qr").addEventListener("click", () => {
+    document.getElementById("btn-generate-qr")?.addEventListener("click", () => {
+      buildQrCards();
+      syncStaffInviteLink();
+    });
+    document.getElementById("btn-print-qr")?.addEventListener("click", () => window.print());
+
+    originInput?.addEventListener("input", syncStaffInviteLink);
+    inviteRoleEl?.addEventListener("change", syncStaffInviteLink);
+    inviteTokenEl?.addEventListener("input", syncStaffInviteLink);
+
+    btnCopyStaffLink?.addEventListener("click", async () => {
+      const val = inviteUrlEl?.value || "";
+      if (!val) return;
+      try {
+        await navigator.clipboard.writeText(val);
+        const prev = btnCopyStaffLink.textContent;
+        btnCopyStaffLink.textContent = "Tersalin!";
+        setTimeout(() => { btnCopyStaffLink.textContent = prev; }, 1500);
+      } catch (_) {
+        inviteUrlEl?.select();
+        document.execCommand("copy");
+      }
+    });
+
     buildQrCards();
     syncStaffInviteLink();
   });
-  document.getElementById("btn-print-qr").addEventListener("click", () => window.print());
-
-  originInput.addEventListener("input", syncStaffInviteLink);
-  inviteRoleEl?.addEventListener("change", syncStaffInviteLink);
-  inviteTokenEl?.addEventListener("input", syncStaffInviteLink);
-
-  btnCopyStaffLink?.addEventListener("click", async () => {
-    const val = inviteUrlEl?.value || "";
-    if (!val) return;
-    try {
-      await navigator.clipboard.writeText(val);
-      const prev = btnCopyStaffLink.textContent;
-      btnCopyStaffLink.textContent = "Tersalin!";
-      setTimeout(() => { btnCopyStaffLink.textContent = prev; }, 1500);
-    } catch (_) {
-      inviteUrlEl?.select();
-      document.execCommand("copy");
-    }
-  });
-
-  buildQrCards();
-  syncStaffInviteLink();
 </script>
 {% endblock %}
-
-
