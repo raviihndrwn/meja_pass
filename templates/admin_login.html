@@ -653,15 +653,18 @@
     }
   });
 
-  const searchParams = new URLSearchParams(window.location.search);
-  const bypassGuardian =
-    shieldEl?.dataset.bypassGuardian === "1" ||
-    (window.location.pathname.startsWith("/admin/daftar") && Boolean(searchParams.get("token")));
+  const bypassGuardian = shieldEl?.dataset.bypassGuardian === "1";
+  const isTouchDevice =
+    window.matchMedia?.("(pointer: coarse)")?.matches ||
+    (navigator.maxTouchPoints || 0) > 0;
 
   if (bypassGuardian) {
-    if (trapOverlay) trapOverlay.classList.add("hidden");
+    trapOverlay?.classList.add("hidden");
   } else {
+    let resizeCheckTimer = null;
+
     shieldEl?.addEventListener("contextmenu", (e) => e.preventDefault());
+
     document.addEventListener("keydown", (e) => {
       const k = String(e.key || "").toLowerCase();
       const isDevCombo =
@@ -669,19 +672,34 @@
         (e.ctrlKey && e.shiftKey && ["i", "j", "c", "k"].includes(k)) ||
         (e.metaKey && e.altKey && ["i", "j", "c"].includes(k)) ||
         ((e.ctrlKey || e.metaKey) && k === "u");
+
       if (isDevCombo) {
         e.preventDefault();
         trapOverlay?.classList.remove("hidden");
       }
     });
 
-    setInterval(() => {
-      const widthGap = window.outerWidth - window.innerWidth > 180;
-      const heightGap = window.outerHeight - window.innerHeight > 180;
-      if (widthGap || heightGap) {
-        trapOverlay?.classList.remove("hidden");
-      }
-    }, 1200);
+    if (!isTouchDevice) {
+      const checkViewportGuard = () => {
+        if (document.hidden) return;
+        const zoomRatio = window.devicePixelRatio || 1;
+        const widthGap = (window.outerWidth - window.innerWidth) * zoomRatio;
+        const heightGap = (window.outerHeight - window.innerHeight) * zoomRatio;
+
+        if (widthGap > 320 || heightGap > 320) {
+          trapOverlay?.classList.remove("hidden");
+        }
+      };
+
+      window.addEventListener(
+        "resize",
+        () => {
+          clearTimeout(resizeCheckTimer);
+          resizeCheckTimer = setTimeout(checkViewportGuard, 250);
+        },
+        { passive: true }
+      );
+    }
   }
 
   function selectRole(roleKey) {
@@ -774,5 +792,3 @@
   syncLoginLockUI();
 </script>
 {% endblock %}
-
-
