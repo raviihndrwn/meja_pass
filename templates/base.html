@@ -4,11 +4,33 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{% block title %}MEJAPASS{% endblock %}</title>
+
+  <!-- Favicon Global (semua halaman) -->
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}?v=3">
+  <meta name="theme-color" content="#7a0a0a">
+
+  <!-- Open Graph / Preview Link Default -->
+  {% block meta_og %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MEJAPASS">
+  <meta property="og:url" content="{{ request.url }}">
+  <meta property="og:title" content="MEJAPASS — Katalog & Pemesanan Digital">
+  <meta property="og:description" content="Scan QR meja, cek katalog menu, dan pesan langsung tanpa antre.">
+  <meta property="og:image" content="{{ url_for('static', filename='img/og-mejapass.jpg', _external=True) }}?v=2">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="{{ url_for('static', filename='img/og-mejapass.jpg', _external=True) }}?v=2">
+  {% endblock %}
+
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Tiro+Gurmukhi&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
+  {% block head %}{% endblock %}
 </head>
-<body class="bg-slate-100 text-slate-900 min-h-screen w-full overflow-x-hidden">
+<body class="bg-slate-100 text-slate-900 min-h-screen w-full overflow-x-hidden" style="font-family: 'Plus Jakarta Sans', sans-serif;">
   {% block content %}{% endblock %}
   {% block scripts %}{% endblock %}
 </body>
