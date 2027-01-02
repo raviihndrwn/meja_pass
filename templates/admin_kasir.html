@@ -28,41 +28,28 @@
   .text-brand-red { color: #e60000; }
   .text-maroon { color: #7a0a0a; }
 
-  @keyframes kasirFadeUp {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
   @keyframes kasirPanelIn {
-    from { opacity: 0; transform: translateY(6px); }
+    from { opacity: 0; transform: translateY(4px); }
     to { opacity: 1; transform: translateY(0); }
   }
   @keyframes kasirModalPop {
-    from { opacity: 0; transform: scale(0.96) translateY(6px); }
+    from { opacity: 0; transform: scale(0.97) translateY(4px); }
     to { opacity: 1; transform: scale(1) translateY(0); }
   }
-
-  .fade-in { animation: kasirPanelIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
-  .load-stagger-1 { animation: kasirFadeUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.02s both; }
-  .load-stagger-2 { animation: kasirFadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both; }
-  .load-stagger-3 { animation: kasirFadeUp 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both; }
-  .load-stagger-4 { animation: kasirFadeUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both; }
-  .modal-card-anim { animation: kasirModalPop 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
-  .metric-card { transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease; }
-  .metric-card:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(15, 23, 42, 0.06); }
-  .ws-tab { transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease; }
-  .ws-tab:active { transform: scale(0.98); }
-  .btn-press { transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease; }
+  .fade-in { animation: kasirPanelIn 0.18s ease-out both; }
+  .modal-card-anim { animation: kasirModalPop 0.18s ease-out both; }
+  .btn-press { transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease; }
   .btn-press:active { transform: scale(0.97); }
 </style>
 
 <div id="top" class="min-h-screen kasir-bg text-slate-900 flex flex-col justify-between">
   <!-- 1. NAVBAR ATAS STICKY -->
-  <header class="sticky top-0 z-30 w-full px-3 sm:px-6 lg:px-8 pt-3 load-stagger-1">
-    <nav class="mx-auto w-full max-w-[1440px] rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-md px-4 sm:px-6 py-3 shadow-[0_6px_24px_rgba(15,23,42,0.05)]">
+  <header class="sticky top-0 z-30 w-full px-3 sm:px-6 lg:px-8 pt-3">
+    <nav class="mx-auto w-full max-w-[1440px] rounded-2xl border border-slate-200/90 bg-white/95 px-4 sm:px-6 py-3 shadow-[0_6px_24px_rgba(15,23,42,0.05)]">
       <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
           <a href="#top" class="flex items-center gap-2.5 group min-w-0">
-            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-red font-logo-serif text-xl text-white shadow-sm transition duration-200 group-hover:scale-105 leading-none">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-red font-logo-serif text-xl text-white shadow-sm leading-none">
               M
             </span>
             <div class="min-w-0">
@@ -75,7 +62,7 @@
                 </span>
               </div>
               <p id="navbar-store-subtitle" class="mt-0.5 text-[11px] font-semibold text-slate-500 truncate">
-                MEJAPASS Kedai &bull; <span id="dash-admin-name" class="font-bold text-slate-800">{{ (staff.email if staff and staff.email) or admin_name or "aditiyaravi@gmail.com" }}</span>
+                MEJAPASS Kedai &bull; <span id="dash-admin-name" class="font-bold text-slate-800">{{ (staff.email if staff and staff.email) or admin_name or "Admin" }}</span>
               </p>
             </div>
           </a>
@@ -87,7 +74,7 @@
             Cloud Turso Aktif
           </span>
 
-          <button type="button" id="nav-btn-parkiran" onclick="switchWorkspaceTab('parkiran')" class="nav-quick-btn btn-press inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-extrabold text-slate-700 hover:border-red-200 hover:bg-red-50 hover:text-maroon cursor-pointer">
+          <button type="button" id="nav-btn-parkiran" onclick="switchWorkspaceTab('parkiran')" class="btn-press inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-extrabold text-slate-700 hover:border-red-200 hover:bg-red-50 hover:text-maroon cursor-pointer">
             <span>Layar Depan (Parkiran)</span>
           </button>
 
@@ -121,8 +108,8 @@
   </header>
 
   <!-- DRAWER HAMBURGER MOBILE -->
-  <div id="mobile-nav-backdrop" class="fixed inset-0 z-40 hidden bg-slate-950/50 backdrop-blur-xs transition-opacity duration-200 xl:hidden"></div>
-  <aside id="mobile-nav-drawer" aria-label="Menu Navigasi Mobile" class="fixed top-0 right-0 z-50 h-full w-80 max-w-[85vw] translate-x-full bg-white shadow-2xl border-l border-slate-200 transition-transform duration-300 ease-out flex flex-col justify-between xl:hidden">
+  <div id="mobile-nav-backdrop" class="fixed inset-0 z-40 hidden bg-slate-950/50 xl:hidden"></div>
+  <aside id="mobile-nav-drawer" aria-label="Menu Navigasi Mobile" class="fixed top-0 right-0 z-50 h-full w-80 max-w-[85vw] translate-x-full bg-white shadow-2xl border-l border-slate-200 transition-transform duration-200 ease-out flex flex-col justify-between xl:hidden">
     <div class="p-4 space-y-5 overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-200 pb-3">
         <div>
@@ -165,20 +152,20 @@
   <!-- KONTEN UTAMA -->
   <main class="mx-auto w-full max-w-[1440px] flex-1 px-3 sm:px-6 lg:px-8 py-5 space-y-5">
     <!-- 2. 4 KARTU RINGKASAN METRIK -->
-    <section aria-label="Ringkasan Metrik Operasional" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 load-stagger-2">
-      <div class="metric-card rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_6px_20px_rgba(15,23,42,0.03)]">
+    <section aria-label="Ringkasan Metrik Operasional" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_6px_20px_rgba(15,23,42,0.03)]">
         <div class="flex items-center justify-between">
           <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Meja Kosong</p>
           <span class="h-2 w-2 rounded-full bg-slate-400"></span>
         </div>
         <div class="mt-2.5 flex items-baseline gap-1.5">
           <span id="metric-empty-tables" class="text-3xl font-extrabold text-slate-950">0</span>
-          <span class="text-lg font-bold text-slate-400">/ <span id="metric-total-tables">0</span></span>
+          <span class="text-lg font-bold text-slate-400">/ <span id="metric-total-tables">30</span></span>
         </div>
         <p class="mt-1.5 text-xs font-medium text-slate-500"><span id="metric-occupied-tables" class="font-bold text-slate-800">0 meja</span> sedang aktif</p>
       </div>
 
-      <div class="metric-card rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_6px_20px_rgba(15,23,42,0.03)]">
+      <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_6px_20px_rgba(15,23,42,0.03)]">
         <div class="flex items-center justify-between">
           <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Total Menu Aktif</p>
           <span class="h-2 w-2 rounded-full bg-[#7a0a0a]"></span>
@@ -190,7 +177,7 @@
         <p class="mt-1.5 text-xs font-medium text-slate-500"><span id="metric-soldout-menus" class="font-bold text-slate-800">0 menu</span> ditandai habis</p>
       </div>
 
-      <div class="metric-card rounded-2xl border border-slate-200/90 border-b-2 border-b-rose-500/75 bg-white p-5 shadow-[0_6px_20px_rgba(15,23,42,0.03)]">
+      <div class="rounded-2xl border border-slate-200/90 border-b-2 border-b-rose-500/75 bg-white p-5 shadow-[0_6px_20px_rgba(15,23,42,0.03)]">
         <div class="flex items-center justify-between">
           <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Menunggu Bayar</p>
           <span class="rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-extrabold text-rose-700">Pending</span>
@@ -202,7 +189,7 @@
         <p class="mt-1.5 text-xs font-medium text-slate-500">Tertunda: <span id="metric-pending-amount" class="font-bold text-slate-800">Rp 0</span></p>
       </div>
 
-      <div class="metric-card rounded-2xl border border-slate-200/90 border-b-2 border-b-emerald-600/75 bg-white p-5 shadow-[0_6px_20px_rgba(15,23,42,0.03)]">
+      <div class="rounded-2xl border border-slate-200/90 border-b-2 border-b-emerald-600/75 bg-white p-5 shadow-[0_6px_20px_rgba(15,23,42,0.03)]">
         <div class="flex items-center justify-between">
           <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Lunas / Dapur</p>
           <span class="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700">Lunas</span>
@@ -216,7 +203,7 @@
     </section>
 
     <!-- 3. PANEL WORKSPACE UTAMA -->
-    <section class="load-stagger-3 rounded-[24px] border border-slate-200/90 bg-white shadow-[0_12px_36px_rgba(15,23,42,0.05)] overflow-hidden">
+    <section class="rounded-[24px] border border-slate-200/90 bg-white shadow-[0_12px_36px_rgba(15,23,42,0.05)] overflow-hidden">
       <div class="border-b border-slate-200/90 bg-slate-50/80 px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div class="flex items-center justify-between gap-2 lg:hidden">
           <button type="button" id="btn-mobile-tab-picker" class="btn-press flex-1 inline-flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-extrabold text-slate-800 cursor-pointer">
@@ -250,14 +237,14 @@
           </div>
 
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-            <input id="order-search-input" type="text" placeholder="Cari invoice, meja, atau nama pemesan..." class="w-full sm:w-72 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-800 placeholder-slate-400 transition focus:border-[#7a0a0a] focus:bg-white focus:outline-none" />
+            <input id="order-search-input" type="text" placeholder="Cari invoice, meja, atau nama pemesan..." class="w-full sm:w-72 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-800 placeholder-slate-400 focus:border-[#7a0a0a] focus:bg-white focus:outline-none" />
             <button type="button" id="btn-open-manual-order" class="btn-press rounded-xl bg-brand-red px-4 py-2 text-xs font-extrabold text-white shadow-xs cursor-pointer whitespace-nowrap">+ Order Manual Kasir</button>
           </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <div id="orders-list-container" class="lg:col-span-7 space-y-3"></div>
-          <aside id="order-detail-panel" class="lg:col-span-5 rounded-2xl border border-slate-200 bg-slate-50/70 p-5 sm:p-6 space-y-4 sticky top-24 transition-all duration-200"></aside>
+          <aside id="order-detail-panel" class="lg:col-span-5 rounded-2xl border border-slate-200 bg-slate-50/70 p-5 sm:p-6 space-y-4 sticky top-24"></aside>
         </div>
       </div>
 
@@ -298,21 +285,21 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label for="scan-order-id" class="block text-[11px] font-bold text-slate-700 mb-1">ID / Kode Order / Invoice</label>
-                <input id="scan-order-id" type="text" placeholder="Contoh: 202 atau INV-..." class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold transition focus:border-[#7a0a0a] focus:outline-none" />
+                <input id="scan-order-id" type="text" placeholder="Contoh: 202 atau INV-..." class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold focus:border-[#7a0a0a] focus:outline-none" />
               </div>
               <div>
                 <label for="scan-table-no" class="block text-[11px] font-bold text-slate-700 mb-1">Nomor Meja</label>
-                <input id="scan-table-no" type="number" min="1" max="30" placeholder="Contoh: 4" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold transition focus:border-[#7a0a0a] focus:outline-none" />
+                <input id="scan-table-no" type="number" min="1" max="30" placeholder="Contoh: 4" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold focus:border-[#7a0a0a] focus:outline-none" />
               </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label for="scan-nominal" class="block text-[11px] font-bold text-slate-700 mb-1">Nominal di Nota (Rp)</label>
-                <input id="scan-nominal" type="number" min="0" placeholder="Contoh: 39000" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold transition focus:border-[#7a0a0a] focus:outline-none" />
+                <input id="scan-nominal" type="number" min="0" placeholder="Contoh: 39000" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold focus:border-[#7a0a0a] focus:outline-none" />
               </div>
               <div>
                 <label for="scan-catatan" class="block text-[11px] font-bold text-slate-700 mb-1">Catatan Kasir</label>
-                <input id="scan-catatan" type="text" placeholder="Contoh: Tunai pas / QRIS masuk" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold transition focus:border-[#7a0a0a] focus:outline-none" />
+                <input id="scan-catatan" type="text" placeholder="Contoh: Tunai pas / QRIS masuk" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold focus:border-[#7a0a0a] focus:outline-none" />
               </div>
             </div>
             <div id="scan-match-result" class="rounded-xl border border-slate-200 bg-white p-3 text-slate-600 font-semibold">
@@ -354,7 +341,7 @@
             </div>
             <div class="lg:col-span-3">
               <label class="block text-[11px] font-bold text-slate-600 mb-1">Link Foto Google Drive</label>
-              <input id="new-menu-drive" type="url" placeholder="https://drive.google.com/file/d/..." class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium" />
+              <input id="new-menu-drive" type="text" placeholder="https://drive.google.com/file/d/..." class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium" />
             </div>
             <div class="lg:col-span-2 flex items-end">
               <button type="submit" class="btn-press w-full rounded-xl bg-maroon-active py-2 px-4 text-xs font-extrabold text-white cursor-pointer">+ Simpan Menu</button>
@@ -382,7 +369,7 @@
             <button type="button" data-menu-cat="Minuman" class="menu-cat-btn btn-press rounded-full px-3.5 py-1.5 text-xs font-extrabold cursor-pointer">Minuman</button>
             <button type="button" data-menu-cat="Cemilan" class="menu-cat-btn btn-press rounded-full px-3.5 py-1.5 text-xs font-extrabold cursor-pointer">Cemilan</button>
           </div>
-          <input id="menu-search-input" type="text" placeholder="Cari menu..." class="w-full sm:w-64 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold transition focus:border-[#7a0a0a] focus:bg-white focus:outline-none" />
+          <input id="menu-search-input" type="text" placeholder="Cari menu..." class="w-full sm:w-64 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold focus:border-[#7a0a0a] focus:bg-white focus:outline-none" />
         </div>
 
         <div class="overflow-x-auto rounded-2xl border border-slate-200">
@@ -461,11 +448,11 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label class="block text-[11px] font-extrabold text-stone-600 mb-1">Subtitle / Jam Berlaku</label>
-                  <input id="promo-subtitle" type="text" placeholder="Hemat 20% &bull; Jam 11:00–16:00" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-xs font-medium" />
+                  <input id="promo-subtitle" type="text" placeholder="Hemat 20% • Jam 11:00–16:00" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-xs font-medium" />
                 </div>
                 <div>
                   <label class="block text-[11px] font-extrabold text-stone-600 mb-1">Teks Tombol CTA</label>
-                  <input id="promo-cta" type="text" value="Lihat Paket &rarr;" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-xs font-bold" />
+                  <input id="promo-cta" type="text" value="Lihat Paket →" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-xs font-bold" />
                 </div>
               </div>
               <div>
@@ -483,12 +470,12 @@
 
             <div class="lg:col-span-5 space-y-2.5">
               <div class="text-[11px] font-extrabold uppercase tracking-wider text-stone-500">Live Preview Banner Meja</div>
-              <div id="promo-preview-card" class="rounded-2xl border border-stone-200/90 bg-gradient-to-r from-white via-[#fff9f7] to-[#fdf2f0] p-4 flex items-center justify-between gap-3 shadow-xs transition duration-200">
+              <div id="promo-preview-card" class="rounded-2xl border border-stone-200/90 bg-gradient-to-r from-white via-[#fff9f7] to-[#fdf2f0] p-4 flex items-center justify-between gap-3 shadow-xs">
                 <div class="min-w-0 flex-1 space-y-1">
                   <span id="prev-promo-badge" class="inline-block px-2.5 py-0.5 rounded-full bg-[#e60000] text-white text-[10px] font-black tracking-wider">PROMO KEDAI</span>
                   <div id="prev-promo-title" class="text-base font-black text-stone-950 leading-tight">Paket Berdua: 2 Nasi Goreng + 2 Es Teh</div>
-                  <div id="prev-promo-subtitle" class="text-xs text-stone-600 font-medium line-clamp-2">Hemat 20% &bull; Jam 11:00–16:00</div>
-                  <div id="prev-promo-cta" class="pt-1 text-xs font-black text-[#7a0a0a]">Lihat Paket &rarr;</div>
+                  <div id="prev-promo-subtitle" class="text-xs text-stone-600 font-medium line-clamp-2">Hemat 20% • Jam 11:00–16:00</div>
+                  <div id="prev-promo-cta" class="pt-1 text-xs font-black text-[#7a0a0a]">Lihat Paket →</div>
                 </div>
                 <div id="prev-promo-visual" class="w-24 h-24 rounded-xl bg-gradient-to-br from-[#7a0a0a] to-[#e60000] text-white p-2.5 flex flex-col justify-between shrink-0">
                   <span class="font-logo-serif text-[10px] tracking-wider text-white/90">MEJAPASS</span>
@@ -580,7 +567,7 @@
               <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Pratinjau Langsung Layar Depan</span>
               <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-800">LIVE PREVIEW</span>
             </div>
-            <div id="parkiran-preview-card" class="rounded-[26px] border-t-4 border-white/40 p-6 sm:p-7 text-white shadow-xl space-y-5 bg-emerald-600 transition-colors duration-300">
+            <div id="parkiran-preview-card" class="rounded-[26px] border-t-4 border-white/40 p-6 sm:p-7 text-white shadow-xl space-y-5 bg-emerald-600 transition-colors duration-200">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                   <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-black/25 font-logo-serif text-base text-white leading-none">M</span>
@@ -596,7 +583,7 @@
               <div class="grid grid-cols-2 gap-3 pt-2">
                 <div class="rounded-2xl bg-black/20 border border-white/15 p-3.5">
                   <span class="text-[10px] font-bold uppercase tracking-wider text-white/80 block">Meja Kosong Saat Ini</span>
-                  <span id="preview-pk-tables" class="text-xl font-extrabold text-white mt-0.5 block">0 / 0 Meja</span>
+                  <span id="preview-pk-tables" class="text-xl font-extrabold text-white mt-0.5 block">0 / 30 Meja</span>
                 </div>
                 <div class="rounded-2xl bg-black/20 border border-white/15 p-3.5">
                   <span class="text-[10px] font-bold uppercase tracking-wider text-white/80 block">Status Parkiran</span>
@@ -619,7 +606,7 @@
   </main>
 
   <!-- FOOTER MAROON -->
-  <footer class="maroon-panel text-white py-3.5 px-4 sm:px-8 mt-6 border-t-2 border-[#e60000] load-stagger-4">
+  <footer class="maroon-panel text-white py-3.5 px-4 sm:px-8 mt-6 border-t-2 border-[#e60000]">
     <div class="mx-auto w-full max-w-[1440px] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-bold">
       <div class="flex items-center gap-2">
         <span class="font-logo-serif text-base tracking-wide">MEJA<span class="text-[#ff6b6b]">PASS</span></span>
@@ -630,7 +617,7 @@
   </footer>
 
   <!-- MODAL EDIT MENU -->
-  <div id="edit-menu-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="edit-menu-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 flex items-center justify-center p-4">
     <div class="modal-card-anim w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-200 pb-3">
         <h3 class="text-base font-extrabold text-slate-900">Edit / Ganti Menu</h3>
@@ -660,7 +647,7 @@
           </div>
           <div>
             <label class="block text-[11px] font-bold text-slate-600 mb-1">Link Foto Google Drive</label>
-            <input id="edit-menu-drive" type="url" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-medium" />
+            <input id="edit-menu-drive" type="text" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-medium" />
           </div>
         </div>
         <div>
@@ -679,14 +666,14 @@
         </div>
         <div class="pt-2 flex gap-2.5">
           <button type="button" id="btn-cancel-edit-menu" class="btn-press flex-1 rounded-xl bg-slate-100 py-2.5 font-extrabold text-slate-700 cursor-pointer">Batal</button>
-          <button type="submit" class="btn-press flex-1 rounded-xl bg-brand-red py-2.5 font-extrabold text-white cursor-pointer">Simpan Perubahan</button>
+          <button type="submit" id="btn-save-edit-menu" class="btn-press flex-1 rounded-xl bg-brand-red py-2.5 font-extrabold text-white cursor-pointer disabled:opacity-60">Simpan Perubahan</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- MODAL KONFIRMASI HAPUS MENU -->
-  <div id="delete-menu-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="delete-menu-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 flex items-center justify-center p-4">
     <div class="modal-card-anim w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
       <div class="space-y-1.5">
         <span class="inline-block rounded-full bg-red-50 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-maroon">Konfirmasi Hapus</span>
@@ -701,7 +688,7 @@
   </div>
 
   <!-- MODAL STRUK -->
-  <div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 flex items-center justify-center p-4">
     <div class="modal-card-anim w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
       <div class="flex items-center justify-between border-b border-dashed border-slate-300 pb-3">
         <div>
@@ -719,7 +706,7 @@
   </div>
 
   <!-- MODAL ORDER MANUAL -->
-  <div id="manual-order-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="manual-order-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 flex items-center justify-center p-4">
     <div class="modal-card-anim w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-200 pb-3">
         <h3 class="text-base font-extrabold text-slate-900">+ Order Manual Kasir</h3>
@@ -769,7 +756,7 @@
   </div>
 
   <!-- MODAL STATUS MEJA -->
-  <div id="table-action-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="table-action-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 flex items-center justify-center p-4">
     <div class="modal-card-anim w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-200 pb-3">
         <h3 id="tam-title" class="text-base font-extrabold text-slate-900">Status Meja</h3>
@@ -805,7 +792,7 @@
   </div>
 
   <!-- MODAL KONFIRMASI LOGOUT -->
-  <div id="logout-confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="logout-confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 flex items-center justify-center p-4">
     <div class="modal-card-anim w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
       <div class="space-y-1.5">
         <span class="inline-block rounded-full bg-red-50 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-maroon">Konfirmasi Sesi</span>
@@ -821,9 +808,17 @@
 
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none space-y-2"></div>
 </div>
+{% endblock %}
 
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
+<script src="{{ url_for('static', filename='js/kasir/core.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/kasir/orders_scan.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/kasir/menus_tables_parkiran.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/kasir/promos.js') }}" defer></script>
 <script>
-  (function () {
+  document.addEventListener("DOMContentLoaded", () => {
+    // 1. Navigasi Tab & Drawer Mobile
     const drawer = document.getElementById("mobile-nav-drawer");
     const backdrop = document.getElementById("mobile-nav-backdrop");
     const openBtn = document.getElementById("btn-mobile-menu");
@@ -857,39 +852,28 @@
       document.querySelectorAll(".ws-panel").forEach((panel) => {
         const isTarget = panel.id === `panel-${targetKey}`;
         panel.classList.toggle("hidden", !isTarget);
-        if (isTarget) {
-          panel.classList.remove("fade-in");
-          void panel.offsetWidth;
-          panel.classList.add("fade-in");
-        }
       });
       if (window.KasirCore?.state) window.KasirCore.state.activeTab = targetKey;
       syncMobileTabState();
     };
 
-    function openDrawer() {
+    const openDrawer = () => {
       if (!drawer || !backdrop) return;
       backdrop.classList.remove("hidden");
       drawer.classList.remove("translate-x-full");
       openBtn?.setAttribute("aria-expanded", "true");
-    }
-
-    function closeDrawer() {
+    };
+    const closeDrawer = () => {
       if (!drawer || !backdrop) return;
       drawer.classList.add("translate-x-full");
       backdrop.classList.add("hidden");
       openBtn?.setAttribute("aria-expanded", "false");
-    }
-
-    function openLogoutModal() {
-      if (!logoutModal) return;
+    };
+    const openLogoutModal = () => {
       closeDrawer();
-      logoutModal.classList.remove("hidden");
-    }
-
-    function closeLogoutModal() {
-      logoutModal?.classList.add("hidden");
-    }
+      logoutModal?.classList.remove("hidden");
+    };
+    const closeLogoutModal = () => logoutModal?.classList.add("hidden");
 
     function syncMobileTabState() {
       const activeTab = document.querySelector('.ws-tab[aria-selected="true"]');
@@ -927,30 +911,13 @@
       });
     });
 
-    document.addEventListener("keydown", (e) => {
-      if (e.key !== "Escape") return;
-      if (logoutModal && !logoutModal.classList.contains("hidden")) closeLogoutModal();
-      else if (drawer && !drawer.classList.contains("translate-x-full")) closeDrawer();
-    });
-
-    const promoCta = document.getElementById("promo-cta");
-    if (promoCta && promoCta.value.includes("&rarr;")) promoCta.value = promoCta.value.replace(/&rarr;/g, "→");
     window.switchWorkspaceTab("orders");
-  })();
-</script>
-{% endblock %}
 
-{% block scripts %}
-<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-<script src="{{ url_for('static', filename='js/kasir/core.js') }}"></script>
-<script src="{{ url_for('static', filename='js/kasir/orders_scan.js') }}"></script>
-<script src="{{ url_for('static', filename='js/kasir/menus_tables_parkiran.js') }}"></script>
-<script src="{{ url_for('static', filename='js/kasir/promos.js') }}"></script>
-<script>
-  (function () {
+    // 2. Edit & Hapus Menu (tanpa 'Snack', validasi ID, sinkron dengan API)
     const tbody = document.getElementById("menus-table-body");
     const editModal = document.getElementById("edit-menu-modal");
     const editForm = document.getElementById("edit-menu-form");
+    const saveEditBtn = document.getElementById("btn-save-edit-menu");
     const deleteModal = document.getElementById("delete-menu-modal");
     const deleteDesc = document.getElementById("delete-menu-desc");
     const btnCancelDelete = document.getElementById("btn-cancel-delete-menu");
@@ -991,6 +958,8 @@
       if (e.key !== "Escape") return;
       if (deleteModal && !deleteModal.classList.contains("hidden")) closeDeleteModal(false);
       else if (editModal && !editModal.classList.contains("hidden")) closeEditModal();
+      else if (logoutModal && !logoutModal.classList.contains("hidden")) closeLogoutModal();
+      else if (drawer && !drawer.classList.contains("translate-x-full")) closeDrawer();
     });
 
     tbody?.addEventListener("click", async (e) => {
@@ -1002,9 +971,12 @@
         const id = Number(editBtn.dataset.editMenuId);
         const menu = menus.find((m) => Number(m.id) === id);
         if (!menu || !editModal) return;
+        const displayCat = window.KasirMenusParkiran?.resolveDisplayCategory
+          ? window.KasirMenusParkiran.resolveDisplayCategory(menu.category, menu.name)
+          : (menu.category || "Makanan");
         document.getElementById("edit-menu-id").value = menu.id;
         document.getElementById("edit-menu-name").value = menu.name || "";
-        document.getElementById("edit-menu-cat").value = menu.category === "Snack" ? "Cemilan" : (menu.category || "Makanan");
+        document.getElementById("edit-menu-cat").value = displayCat;
         document.getElementById("edit-menu-price").value = Number(menu.price || 0);
         document.getElementById("edit-menu-drive").value = menu.drive_url || menu.image_url || "";
         document.getElementById("edit-menu-description").value = menu.description || "";
@@ -1016,6 +988,7 @@
 
       if (delBtn) {
         const id = Number(delBtn.dataset.deleteMenuId);
+        if (!Number.isFinite(id) || id <= 0) return;
         const menu = menus.find((m) => Number(m.id) === id);
         const menuName = menu?.name || `#${id}`;
         const confirmed = await askDeleteMenu(menuName, id);
@@ -1023,9 +996,13 @@
 
         delBtn.disabled = true;
         try {
-          await window.KasirCore.apiRequest(`/api/menus/${id}`, { method: "DELETE" });
+          await window.KasirCore.apiRequest(`/api/menus/${encodeURIComponent(id)}`, { method: "DELETE" });
           window.KasirCore?.showToast?.(`Menu "${menuName}" berhasil dihapus.`, "success");
-          if (typeof window.loadAllDashboardData === "function") await window.loadAllDashboardData();
+          if (typeof window.KasirMenusParkiran?.loadMenus === "function") {
+            await window.KasirMenusParkiran.loadMenus();
+          } else if (typeof window.loadAllDashboardData === "function") {
+            await window.loadAllDashboardData();
+          }
         } catch (err) {
           delBtn.disabled = false;
           window.KasirCore?.showToast?.(err.message || "Gagal menghapus menu.", "error");
@@ -1036,29 +1013,71 @@
     editForm?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const id = Number(document.getElementById("edit-menu-id").value);
-      const rawCat = document.getElementById("edit-menu-cat").value;
+      if (!Number.isFinite(id) || id <= 0) {
+        window.KasirCore?.showToast?.("ID menu tidak valid.", "error");
+        return;
+      }
+
+      const rawCat = document.getElementById("edit-menu-cat").value || "Makanan";
+      const category = window.KasirMenusParkiran?.toBackendCategory
+        ? window.KasirMenusParkiran.toBackendCategory(rawCat)
+        : rawCat;
+      const rawDrive = document.getElementById("edit-menu-drive").value.trim();
+      const name = document.getElementById("edit-menu-name").value.trim();
+      const price = Number(document.getElementById("edit-menu-price").value);
+
+      if (!name || !Number.isFinite(price) || price < 0) {
+        window.KasirCore?.showToast?.("Nama menu dan harga wajib valid.", "error");
+        return;
+      }
+
       const payload = {
-        name: document.getElementById("edit-menu-name").value.trim(),
-        category: rawCat === "Cemilan" ? "Snack" : rawCat,
-        price: Number(document.getElementById("edit-menu-price").value),
-        drive_url: document.getElementById("edit-menu-drive").value.trim(),
-        image_url: document.getElementById("edit-menu-drive").value.trim(),
+        name,
+        category,
+        is_bundle: category === "Paket" ? 1 : 0,
+        price,
+        drive_url: rawDrive,
+        image_url: rawDrive,
         description: document.getElementById("edit-menu-description").value.trim(),
         taste: document.getElementById("edit-menu-taste").value.trim(),
         texture: document.getElementById("edit-menu-texture").value.trim(),
       };
+
+      if (saveEditBtn) {
+        saveEditBtn.disabled = true;
+        saveEditBtn.textContent = "Menyimpan...";
+      }
+
       try {
-        await window.KasirCore.apiRequest(`/api/menus/${id}`, {
+        const res = await window.KasirCore.apiRequest(`/api/menus/${encodeURIComponent(id)}`, {
           method: "PATCH",
           body: JSON.stringify(payload),
         });
+
+        const menus = window.KasirCore?.state?.menus;
+        const normalize = window.KasirMenusParkiran?.normalizeMenuItem || ((x) => x);
+        if (Array.isArray(menus)) {
+          const idx = menus.findIndex((m) => Number(m.id) === id);
+          if (idx !== -1) {
+            menus[idx] = normalize({ ...menus[idx], ...payload, ...(res?.menu || {}) });
+          }
+          window.KasirMenusParkiran?.renderMenusTable?.();
+        }
+
         closeEditModal();
         window.KasirCore?.showToast?.("Menu berhasil diperbarui.", "success");
-        if (typeof window.loadAllDashboardData === "function") await window.loadAllDashboardData();
+        if (typeof window.KasirMenusParkiran?.loadMenus === "function") {
+          await window.KasirMenusParkiran.loadMenus();
+        }
       } catch (err) {
         window.KasirCore?.showToast?.(err.message || "Gagal menyimpan perubahan menu.", "error");
+      } finally {
+        if (saveEditBtn) {
+          saveEditBtn.disabled = false;
+          saveEditBtn.textContent = "Simpan Perubahan";
+        }
       }
     });
-  })();
+  });
 </script>
 {% endblock %}

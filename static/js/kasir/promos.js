@@ -3,7 +3,8 @@
   const { state, $, escapeHtml, showToast, apiRequest } = window.KasirCore;
   const Kasir = (window.Kasir = window.Kasir || {});
 
-  let loadedOnce = false;
+  let isSavingPromo = false;
+  let eventsBound = false;
 
   function syncParkiranPromos() {
     if (typeof Kasir.syncParkiranPromos === "function") {
@@ -24,7 +25,8 @@
     const el = $("promo-feedback");
     if (!el) return;
     el.textContent = msg || "";
-    el.className = "text-xs font-bold min-h-[18px] " + (isError ? "text-red-700" : "text-emerald-700");
+    el.className =
+      "text-xs font-bold min-h-[18px] " + (isError ? "text-red-700" : "text-emerald-700");
   }
 
   function updatePromoPreview() {
@@ -37,12 +39,14 @@
 
     badgeEl.textContent = ($("promo-badge")?.value || "PROMO").trim() || "PROMO";
     titleEl.textContent = ($("promo-title")?.value || "Judul Promo").trim() || "Judul Promo";
-    subEl.textContent = ($("promo-subtitle")?.value || "").trim() || "Berlaku untuk pemesanan di meja";
+    subEl.textContent =
+      ($("promo-subtitle")?.value || "").trim() || "Berlaku untuk pemesanan di meja";
     ctaEl.textContent = ($("promo-cta")?.value || "Lihat Paket →").trim() || "Lihat Paket →";
 
     const previewUrl = toPreviewDriveUrl($("promo-image-url")?.value || "");
     if (previewUrl) {
-      visual.className = "w-24 h-24 rounded-xl overflow-hidden border border-stone-200 shrink-0 bg-stone-100";
+      visual.className =
+        "w-24 h-24 rounded-xl overflow-hidden border border-stone-200 shrink-0 bg-stone-100";
       const img = document.createElement("img");
       img.src = previewUrl;
       img.alt = "Preview";
@@ -57,7 +61,7 @@
       visual.className =
         "w-24 h-24 rounded-xl bg-gradient-to-br from-[#7a0a0a] to-[#e60000] text-white p-2.5 flex flex-col justify-between shrink-0";
       visual.innerHTML =
-        '<span class="text-[9px] font-black uppercase tracking-wider text-white/80">MEJAPASS</span><span class="font-tiro-brand text-xl leading-none">Paket</span>';
+        '<span class="font-logo-serif text-[10px] tracking-wider text-white/90">MEJAPASS</span><span class="font-logo-serif text-xl leading-none">Paket</span>';
     }
   }
 
@@ -103,7 +107,7 @@
 
     list.innerHTML = promos
       .map((p) => {
-        const active = Number(p.is_active) === 1;
+        const active = Number(p.is_active) === 1 || p.is_active === true;
         const statusBadge = active
           ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">AKTIF</span>'
           : '<span class="px-2 py-0.5 rounded-full bg-stone-200 text-stone-600 text-[10px] font-black">NONAKTIF</span>';
@@ -121,33 +125,62 @@
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button type="button" data-toggle-id="${Number(p.id)}" data-next-active="${active ? 0 : 1}"
-                class="px-3 py-1.5 rounded-xl border border-stone-200 bg-white text-[11px] font-extrabold text-stone-700 hover:bg-stone-100 cursor-pointer">
+                class="btn-press px-3 py-1.5 rounded-xl border border-stone-200 bg-white text-[11px] font-extrabold text-stone-700 hover:bg-stone-100 cursor-pointer disabled:opacity-50">
                 ${active ? "Nonaktifkan" : "Aktifkan"}
               </button>
               <button type="button" data-edit-id="${Number(p.id)}"
-                class="px-3 py-1.5 rounded-xl bg-stone-900 text-white text-[11px] font-extrabold hover:bg-stone-800 cursor-pointer">
+                class="btn-press px-3 py-1.5 rounded-xl bg-stone-900 text-white text-[11px] font-extrabold hover:bg-stone-800 cursor-pointer">
                 Edit
               </button>
               <button type="button" data-del-id="${Number(p.id)}"
-                class="px-3 py-1.5 rounded-xl bg-red-50 text-red-700 border border-red-200 text-[11px] font-extrabold hover:bg-red-100 cursor-pointer">
+                class="btn-press px-3 py-1.5 rounded-xl bg-red-50 text-red-700 border border-red-200 text-[11px] font-extrabold hover:bg-red-100 cursor-pointer disabled:opacity-50">
                 Hapus
               </button>
             </div>
           </div>`;
       })
       .join("");
+  }
 
-    list.querySelectorAll("[data-edit-id]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const target = state.promos.find((x) => Number(x.id) === Number(btn.dataset.editId));
+  async function loadAdminPromos() {
+    try {
+      const data = await apiRequest("/api/admin/promos");
+      state.promos = Array.isArray(data?.promos) ? data.promos : [];
+      renderAdminPromos();
+      syncParkiranPromos();
+    } catch (err) {
+      setPromoFeedback(err.message || "Gagal memuat promo admin.", true);
+    }
+  }
+
+  function bindPromoEvents() {
+    if (eventsBound) return;
+    eventsBound = true;
+
+    // Event delegation di list promo (hanya dipasang 1 kali)
+    $("promo-admin-list")?.addEventListener("click", async (e) => {
+      const editBtn = e.target.closest("[data-edit-id]");
+      if (editBtn) {
+        const target = (state.promos || []).find(
+          (x) => Number(x.id) === Number(editBtn.dataset.editId)
+        );
         if (target) fillPromoForm(target);
-      });
-    });
+        return;
+      }
 
-    list.querySelectorAll("[data-toggle-id]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const id = Number(btn.dataset.toggleId);
-        const nextActive = Number(btn.dataset.nextActive);
+      const toggleBtn = e.target.closest("[data-toggle-id]");
+      if (toggleBtn) {
+        const id = Number(toggleBtn.dataset.toggleId);
+        const nextActive = Number(toggleBtn.dataset.nextActive);
+        const prevPromos = [...(state.promos || [])];
+
+        toggleBtn.disabled = true;
+        state.promos = prevPromos.map((p) =>
+          Number(p.id) === id ? { ...p, is_active: nextActive } : p
+        );
+        renderAdminPromos();
+        syncParkiranPromos();
+
         try {
           await apiRequest(`/api/admin/promos/${id}`, {
             method: "PATCH",
@@ -156,88 +189,122 @@
           const msg = nextActive ? "Promo diaktifkan." : "Promo dinonaktifkan.";
           setPromoFeedback(msg);
           showToast(msg, "success");
-          await loadAdminPromos();
         } catch (err) {
+          state.promos = prevPromos;
+          renderAdminPromos();
+          syncParkiranPromos();
           setPromoFeedback(err.message || "Gagal mengubah status promo.", true);
           showToast(err.message || "Gagal mengubah status promo.", "error");
         }
-      });
-    });
+        return;
+      }
 
-    list.querySelectorAll("[data-del-id]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const id = Number(btn.dataset.delId);
+      const delBtn = e.target.closest("[data-del-id]");
+      if (delBtn) {
+        const id = Number(delBtn.dataset.delId);
         if (!window.confirm("Hapus banner promo ini?")) return;
+
+        const prevPromos = [...(state.promos || [])];
+        delBtn.disabled = true;
+        state.promos = prevPromos.filter((p) => Number(p.id) !== id);
+        if (Number($("promo-id")?.value) === id) resetPromoForm();
+        renderAdminPromos();
+        syncParkiranPromos();
+
         try {
           await apiRequest(`/api/admin/promos/${id}`, { method: "DELETE" });
-          if (Number($("promo-id")?.value) === id) resetPromoForm();
           setPromoFeedback("Promo dihapus.");
           showToast("Promo dihapus.", "success");
-          await loadAdminPromos();
         } catch (err) {
+          state.promos = prevPromos;
+          renderAdminPromos();
+          syncParkiranPromos();
           setPromoFeedback(err.message || "Gagal menghapus promo.", true);
           showToast(err.message || "Gagal menghapus promo.", "error");
         }
-      });
+      }
     });
+
+    $("promo-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (isSavingPromo) return;
+
+      const submitBtn = $("btn-promo-submit");
+      const promoId = String($("promo-id")?.value || "").trim();
+      const payload = {
+        badge: ($("promo-badge")?.value || "").trim(),
+        target_category: $("promo-target-category")?.value || "Paket",
+        sort_order: Number($("promo-sort-order")?.value || 0),
+        title: ($("promo-title")?.value || "").trim(),
+        subtitle: ($("promo-subtitle")?.value || "").trim(),
+        cta: ($("promo-cta")?.value || "").trim(),
+        image_url: ($("promo-image-url")?.value || "").trim(),
+        is_active: $("promo-is-active")?.checked ? 1 : 0,
+      };
+
+      const url = promoId
+        ? `/api/admin/promos/${encodeURIComponent(promoId)}`
+        : "/api/admin/promos";
+      const method = promoId ? "PATCH" : "POST";
+
+      isSavingPromo = true;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Menyimpan...";
+      }
+
+      try {
+        await apiRequest(url, { method, body: JSON.stringify(payload) });
+        const msg = promoId ? "Promo berhasil diperbarui." : "Promo baru berhasil ditambahkan.";
+        setPromoFeedback(msg);
+        showToast(msg, "success");
+        resetPromoForm();
+        await loadAdminPromos();
+      } catch (err) {
+        setPromoFeedback(err.message || "Gagal menyimpan promo.", true);
+        showToast(err.message || "Gagal menyimpan promo.", "error");
+      } finally {
+        isSavingPromo = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = $("promo-id")?.value
+            ? "Update Promo #" + $("promo-id").value
+            : "Simpan Promo";
+        }
+      }
+    });
+
+    ["promo-badge", "promo-title", "promo-subtitle", "promo-cta", "promo-image-url"].forEach(
+      (id) => {
+        $(id)?.addEventListener("input", updatePromoPreview);
+      }
+    );
+    $("btn-promo-reset")?.addEventListener("click", resetPromoForm);
+    $("btn-promo-refresh")?.addEventListener("click", loadAdminPromos);
+
+    document.querySelectorAll('[data-workspace-tab="promos"], [data-mobile-tab="promos"]').forEach(
+      (el) => {
+        el.addEventListener("click", () => {
+          if (!Array.isArray(state.promos) || !state.promos.length) {
+            loadAdminPromos();
+          } else {
+            renderAdminPromos();
+          }
+        });
+      }
+    );
   }
 
-  async function loadAdminPromos() {
-    try {
-      const data = await apiRequest("/api/admin/promos");
-      state.promos = Array.isArray(data.promos) ? data.promos : [];
-      loadedOnce = true;
-      renderAdminPromos();
-      syncParkiranPromos();
-    } catch (err) {
-      setPromoFeedback(err.message || "Gagal memuat promo admin.", true);
-    }
-  }
+  window.KasirPromos = {
+    renderAdminPromos,
+    loadAdminPromos,
+    updatePromoPreview,
+    resetPromoForm,
+  };
 
-  $("promo-form")?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const promoId = String($("promo-id")?.value || "").trim();
-    const payload = {
-      badge: ($("promo-badge")?.value || "").trim(),
-      target_category: $("promo-target-category")?.value || "Paket",
-      sort_order: Number($("promo-sort-order")?.value || 0),
-      title: ($("promo-title")?.value || "").trim(),
-      subtitle: ($("promo-subtitle")?.value || "").trim(),
-      cta: ($("promo-cta")?.value || "").trim(),
-      image_url: ($("promo-image-url")?.value || "").trim(),
-      is_active: $("promo-is-active")?.checked ? 1 : 0,
-    };
-
-    const url = promoId ? `/api/admin/promos/${encodeURIComponent(promoId)}` : "/api/admin/promos";
-    const method = promoId ? "PATCH" : "POST";
-
-    try {
-      await apiRequest(url, { method, body: JSON.stringify(payload) });
-      const msg = promoId ? "Promo berhasil diperbarui." : "Promo baru berhasil ditambahkan.";
-      setPromoFeedback(msg);
-      showToast(msg, "success");
-      resetPromoForm();
-      await loadAdminPromos();
-    } catch (err) {
-      setPromoFeedback(err.message || "Gagal menyimpan promo.", true);
-      showToast(err.message || "Gagal menyimpan promo.", "error");
-    }
-  });
-
-  ["promo-badge", "promo-title", "promo-subtitle", "promo-cta", "promo-image-url"].forEach((id) => {
-    $(id)?.addEventListener("input", updatePromoPreview);
-  });
-  $("btn-promo-reset")?.addEventListener("click", resetPromoForm);
-  $("btn-promo-refresh")?.addEventListener("click", loadAdminPromos);
-
-  document.querySelectorAll('[data-workspace-tab="promos"], [data-mobile-tab="promos"]').forEach((el) => {
-    el.addEventListener("click", () => {
-      if (!loadedOnce) loadAdminPromos();
-    });
-  });
-
-  if ($("promo-manager-panel")) {
+  document.addEventListener("DOMContentLoaded", () => {
+    bindPromoEvents();
     updatePromoPreview();
-    loadAdminPromos();
-  }
+    renderAdminPromos();
+  });
 })();
