@@ -11,7 +11,7 @@ from db import get_db
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
 
-VALID_MENU_CATEGORIES = ("Paket", "Bundle", "Makanan", "Minuman", "Cemilan", "Snack")
+VALID_MENU_CATEGORIES = ("Paket", "Bundle", "Makanan", "Minuman", "Cemilan")
 MAX_TABLE_NUMBER = 30
 PRIVILEGED_ROLES = {"owner", "kepala_admin"}
 STAFF_ROLES = {"lapangan", "kasir", "kepala_admin", "owner"}
@@ -27,10 +27,22 @@ _ENSURED_TABLES = set()
 def _to_db_category(category: str) -> str:
     clean = (category or "Makanan").strip()
     low = clean.lower()
-    if low == "cemilan":
-        return "Snack"
-    if low == "bundle":
+    if low in ("cemilan", "snack"):
+        return "Cemilan"
+    if low in ("paket", "bundle"):
         return "Paket"
+    if low == "makanan":
+        return "Makanan"
+    if low == "minuman":
+        return "Minuman"
+    return clean
+
+
+def _normalize_input_category(category: str) -> str:
+    clean = (category or "Makanan").strip()
+    low = clean.lower()
+    if low == "snack":
+        return "Cemilan"
     return clean
 
 
@@ -72,7 +84,7 @@ def _parse_active_flag(raw_value, default: int = 1) -> int:
     if raw_value is None:
         return default
     if isinstance(raw_value, str):
-        return 1 if raw_value.strip().lower() in ("1", "true", "ya", "yes", "aktif") else 0
+        return 1 if raw_value.strip().lower() in ("1", "true", "ya", "yes", "aktif", "tersedia") else 0
     return 1 if bool(raw_value) else 0
 
 
@@ -180,7 +192,7 @@ def _ensure_tables_schema(db):
 
 
 def _ensure_menu_items_schema(db):
-    if "menu_items_paket_migrated" in _ENSURED_TABLES:
+    if "menu_items_cemilan_migrated" in _ENSURED_TABLES:
         return
 
     cols = {c.get("name") for c in db.query("PRAGMA table_info(menu_items)")}
@@ -194,12 +206,22 @@ def _ensure_menu_items_schema(db):
         if col_name not in cols:
             db.execute(f"ALTER TABLE menu_items ADD COLUMN {col_name} {col_def}")
 
+    # Bersihkan data lama yang masih memakai 'Snack' atau 'Bundle'
+    db.execute("UPDATE menu_items SET category = 'Cemilan' WHERE LOWER(category) = 'snack'")
+    db.execute("UPDATE menu_items SET category = 'Paket', is_bundle = 1 WHERE LOWER(category) = 'bundle'")
+
     sql_rows = db.query(
         "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'menu_items' LIMIT 1"
     )
     table_sql = (sql_rows[0].get("sql") or "") if sql_rows else ""
 
-    if "CHECK" in table_sql.upper() and "'PAKET'" not in table_sql.upper():
+    needs_rebuild = False
+    if "CHECK" in table_sql.upper():
+        upper_sql = table_sql.upper()
+        if "'PAKET'" not in upper_sql or "'CEMILAN'" not in upper_sql or "'SNACK'" in upper_sql:
+            needs_rebuild = True
+
+    if needs_rebuild:
         try:
             db.execute("PRAGMA foreign_keys = OFF")
         except Exception:
@@ -209,7 +231,7 @@ def _ensure_menu_items_schema(db):
             CREATE TABLE IF NOT EXISTS menu_items_new (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 name TEXT NOT NULL,
-                category TEXT NOT NULL CHECK (category IN ('Paket', 'Bundle', 'Makanan', 'Minuman', 'Cemilan', 'Snack')),
+                category TEXT NOT NULL CHECK (category IN ('Paket', 'Bundle', 'Makanan', 'Minuman', 'Cemilan')),
                 price INTEGER NOT NULL CHECK (price >= 0),
                 is_available INTEGER NOT NULL DEFAULT 1,
                 is_bundle INTEGER NOT NULL DEFAULT 0,
@@ -229,8 +251,16 @@ def _ensure_menu_items_schema(db):
                 description, taste, texture, spice_level, created_at
             )
             SELECT
-                id, name, category, price, is_available,
-                CASE WHEN LOWER(category) IN ('paket', 'bundle') THEN 1 ELSE 0 END,
+                id,
+                name,
+                CASE
+                    WHEN LOWER(category) = 'snack' THEN 'Cemilan'
+                    WHEN LOWER(category) = 'bundle' THEN 'Paket'
+                    ELSE category
+                END,
+                price,
+                is_available,
+                CASE WHEN LOWER(category) IN ('paket', 'bundle') THEN 1 ELSE COALESCE(is_bundle, 0) END,
                 image_url,
                 COALESCE(description, ''),
                 COALESCE(taste, ''),
@@ -247,7 +277,7 @@ def _ensure_menu_items_schema(db):
         except Exception:
             pass
 
-    _ENSURED_TABLES.add("menu_items_paket_migrated")
+    _ENSURED_TABLES.add("menu_items_cemilan_migrated")
 
 
 def _ensure_menu_images_table(db):
@@ -723,7 +753,7 @@ def get_table_active_session(table_no: int):
         else:
             rows = db.query(
                 "SELECT * FROM table_sessions WHERE table_number = ? AND status = 'open' ORDER BY id DESC LIMIT 1",
-                (table_number,),
+                (table_no,),
             )
 
         if not rows:
@@ -754,6 +784,8 @@ def get_session_receipt(session_code: str):
 @api_bp.route("/tables/<int:table_no>/status", methods=["PATCH"])
 @staff_api_required(STAFF_ROLES)
 def update_table_status(table_no: int):
+    if not (1 <= table_no <= MAX_TABLE_NUMBER):
+        return jsonify({"error": "Nomor meja di luar rentang 1-30"}), 400
     data = request.get_json(silent=True) or {}
     db = get_db()
     try:
@@ -768,7 +800,9 @@ def update_table_status(table_no: int):
         if new_status not in ("empty", "occupied", "pending", "cleaning", "inactive"):
             return jsonify({"error": "Status meja tidak valid"}), 400
 
-        capacity = int(data["capacity"]) if "capacity" in data else int(cur.get("capacity") or 4)
+        capacity, err = _parse_int_field(data, "capacity", int(cur.get("capacity") or 4))
+        if err or capacity < 1:
+            return jsonify({"error": "Kapasitas kursi harus berupa angka >= 1"}), 400
         zone = (data["zone"] if "zone" in data else (cur.get("zone") or "Indoor")).strip() or "Indoor"
         note = (data["note"] if "note" in data else (cur.get("note") or "")).strip()
 
@@ -902,11 +936,10 @@ def list_menus():
             """
         )
         if category and category.lower() != "semua":
-            target_cat = category.lower()
+            target_cat = _normalize_input_category(category).lower()
             rows = [
                 r for r in rows
                 if (r["category"] or "").lower() == target_cat
-                or (target_cat == "cemilan" and (r["category"] or "").lower() == "snack")
                 or (target_cat == "paket" and ((r["category"] or "").lower() == "bundle" or int(r.get("is_bundle") or 0) == 1))
             ]
         if only_available:
@@ -931,17 +964,13 @@ def list_menus():
 def create_menu():
     data = request.get_json(silent=True) or {}
     name = (data.get("name") or "").strip()
-    category = (data.get("category") or "Makanan").strip()
+    category = _normalize_input_category(data.get("category") or "Makanan")
     try:
         price = int(data.get("price") if data.get("price") is not None else -1)
     except (TypeError, ValueError):
         return jsonify({"error": "Harga menu harus berupa angka"}), 400
 
-    raw_avail = data.get("is_available", True)
-    is_available = (
-        (1 if raw_avail.strip().lower() in ("1", "true", "ya", "yes", "tersedia") else 0)
-        if isinstance(raw_avail, str) else (1 if bool(raw_avail) else 0)
-    )
+    is_available = _parse_active_flag(data.get("is_available"), 1)
     is_bundle = _parse_active_flag(data.get("is_bundle"), default=1 if category.lower() in ("paket", "bundle") else 0)
     raw_img = data.get("image_url") if data.get("image_url") is not None else data.get("drive_url", "")
     image_url = normalize_drive_url(raw_img or "")
@@ -995,22 +1024,38 @@ def update_menu(menu_id: int):
         cur = rows[0]
 
         name = (data["name"] if "name" in data else (cur.get("name") or "")).strip()
-        category = (data["category"] if "category" in data else (cur.get("category") or "Makanan")).strip()
-        price = int(data["price"]) if "price" in data else int(cur.get("price") or 0)
+        if not name:
+            return jsonify({"error": "Nama menu wajib diisi"}), 400
+
+        raw_cat = data["category"] if "category" in data else (cur.get("category") or "Makanan")
+        category = _normalize_input_category(raw_cat)
+        if category not in VALID_MENU_CATEGORIES:
+            return jsonify({"error": "Kategori menu tidak valid"}), 400
+
+        price, err = _parse_int_field(data, "price", int(cur.get("price") or 0))
+        if err or price < 0:
+            return jsonify({"error": "Harga menu harus berupa angka >= 0"}), 400
+
         is_available = (
             _parse_active_flag(data["is_available"], int(cur.get("is_available") or 0))
             if "is_available" in data else int(cur.get("is_available") or 0)
         )
-        is_bundle = (
-            _parse_active_flag(data["is_bundle"], 0)
-            if "is_bundle" in data else int(cur.get("is_bundle") or (1 if category.lower() in ("paket", "bundle") else 0))
-        )
-        image_url = normalize_drive_url(
+
+        db_category = _to_db_category(category)
+        category_changed = ("category" in data) and (db_category != (cur.get("category") or ""))
+        if "is_bundle" in data:
+            is_bundle = _parse_active_flag(data["is_bundle"], 0)
+        elif category_changed:
+            is_bundle = 1 if db_category == "Paket" else 0
+        else:
+            is_bundle = int(cur.get("is_bundle") or (1 if db_category == "Paket" else 0))
+
+        raw_img = (
             data["image_url"] if "image_url" in data
             else (data["drive_url"] if "drive_url" in data else (cur.get("image_url") or ""))
         )
+        image_url = normalize_drive_url(raw_img or "")
 
-        db_category = _to_db_category(category)
         db.execute(
             """
             UPDATE menu_items
@@ -1188,11 +1233,15 @@ def create_order():
 def confirm_order_payment():
     data = request.get_json(silent=True) or {}
     code = (data.get("code") or data.get("barcode_code") or data.get("invoice_code") or "").strip().upper()
-    order_id = data.get("order_id")
+    raw_order_id = data.get("order_id")
     db = get_db()
     try:
-        if order_id:
-            rows = db.query("SELECT * FROM orders WHERE id = ?", (int(order_id),))
+        if raw_order_id not in (None, ""):
+            try:
+                order_id = int(raw_order_id)
+            except (TypeError, ValueError):
+                return jsonify({"error": "order_id tidak valid"}), 400
+            rows = db.query("SELECT * FROM orders WHERE id = ?", (order_id,))
         elif code:
             rows = db.query(
                 "SELECT * FROM orders WHERE UPPER(barcode_code) = ? OR UPPER(invoice_code) = ? OR UPPER(session_code) = ? ORDER BY id DESC LIMIT 1",
@@ -1253,9 +1302,11 @@ def list_waitlist():
 def add_waitlist():
     data = request.get_json(silent=True) or {}
     customer_name = (data.get("customer_name") or "").strip()
-    pax = int(data.get("pax") or 2)
+    pax, err = _parse_int_field(data, "pax", 2)
+    if err or pax <= 0:
+        return jsonify({"error": "Nama tamu dan jumlah orang wajib diisi"}), 400
     customer_wa = (data.get("customer_wa") or "").strip()
-    if not customer_name or pax <= 0:
+    if not customer_name:
         return jsonify({"error": "Nama tamu dan jumlah orang wajib diisi"}), 400
     db = get_db()
     try:
@@ -1345,6 +1396,9 @@ def admin_promos():
         title = (data.get("title") or "").strip()
         if not title:
             return jsonify({"error": "Judul promo wajib diisi"}), 400
+        sort_order, err = _parse_int_field(data, "sort_order", 0)
+        if err:
+            return jsonify({"error": err}), 400
         new_id = db.execute(
             """
             INSERT INTO promos (badge, title, subtitle, cta, target_category, image_url, is_active, sort_order)
@@ -1355,10 +1409,10 @@ def admin_promos():
                 title,
                 (data.get("subtitle") or "").strip(),
                 (data.get("cta") or "Lihat Paket →").strip(),
-                (data.get("target_category") or "Paket").strip(),
+                _normalize_input_category(data.get("target_category") or "Paket"),
                 normalize_drive_url(data.get("image_url") or ""),
                 _parse_active_flag(data.get("is_active"), 1),
-                int(data.get("sort_order") or 0),
+                sort_order,
             ),
         )
         promo = db.query("SELECT * FROM promos WHERE id = ?", (new_id,))[0]
@@ -1382,6 +1436,9 @@ def admin_promo_detail(promo_id: int):
 
         cur = rows[0]
         data = request.get_json(silent=True) or {}
+        sort_order, err = _parse_int_field(data, "sort_order", int(cur.get("sort_order") or 0))
+        if err:
+            return jsonify({"error": err}), 400
         db.execute(
             """
             UPDATE promos
@@ -1394,10 +1451,10 @@ def admin_promo_detail(promo_id: int):
                 (data["title"] if "title" in data else cur["title"]).strip(),
                 (data["subtitle"] if "subtitle" in data else (cur.get("subtitle") or "")).strip(),
                 (data["cta"] if "cta" in data else (cur.get("cta") or "Lihat Paket →")).strip(),
-                (data["target_category"] if "target_category" in data else (cur.get("target_category") or "Paket")).strip(),
+                _normalize_input_category(data["target_category"] if "target_category" in data else (cur.get("target_category") or "Paket")),
                 normalize_drive_url(data["image_url"] if "image_url" in data else (cur.get("image_url") or "")),
                 _parse_active_flag(data["is_active"], int(cur.get("is_active") or 0)) if "is_active" in data else int(cur.get("is_active") or 0),
-                int(data["sort_order"]) if "sort_order" in data else int(cur.get("sort_order") or 0),
+                sort_order,
                 promo_id,
             ),
         )

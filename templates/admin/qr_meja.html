@@ -104,6 +104,71 @@
     </div>
   </header>
 
+  {% if staff and staff.role in ('owner', 'kepala_admin') %}
+  <!-- PANEL 1 LINK KHUSUS REGISTRASI STAF BARU (KHUSUS OWNER / KEPALA ADMIN) -->
+  <section class="no-print bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <div class="inline-flex items-center gap-1.5 rounded-full bg-red-50 border border-red-200 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#7a0a0a]">
+          Undangan Member Baru
+        </div>
+        <h2 class="text-base sm:text-lg font-black text-slate-900">1 Link Khusus Registrasi Staf</h2>
+        <p class="text-xs text-slate-600">
+          Membuka <span class="font-mono">/admin/daftar</span> dengan token terpasang otomatis agar staf baru langsung bisa mendaftar.
+        </p>
+
+        <div class="pt-2 flex flex-wrap items-center gap-2">
+          <select
+            id="staff-invite-role"
+            class="px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800"
+          >
+            <option value="kasir">Role: Kasir</option>
+            <option value="lapangan">Role: Lapangan</option>
+            <option value="dapur">Role: Dapur</option>
+          </select>
+          <input
+            id="staff-invite-token"
+            type="text"
+            value="{{ staff_invite_token or 'MEJAPASS-2026' }}"
+            placeholder="MEJAPASS-2026"
+            class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono font-semibold w-48"
+          />
+        </div>
+
+        <div class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <input
+            id="staff-invite-url"
+            type="text"
+            readonly
+            class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono text-slate-700"
+          />
+          <button
+            id="btn-copy-staff-link"
+            type="button"
+            class="px-4 py-2.5 rounded-xl bg-[#7a0a0a] hover:bg-[#E60000] text-white text-xs font-extrabold transition cursor-pointer"
+          >
+            Salin Link
+          </button>
+          <a
+            id="btn-open-staff-link"
+            href="#"
+            target="_blank"
+            rel="noopener"
+            class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-extrabold text-center transition"
+          >
+            Buka
+          </a>
+        </div>
+      </div>
+
+      <div class="shrink-0 flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 p-3">
+        <div id="staff-invite-qr" class="p-1.5 bg-white rounded-xl border border-slate-100"></div>
+        <span class="mt-1.5 text-[10px] font-bold text-slate-500">QR Undangan Staf</span>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
   <!-- GRID KARTU QR MEJA (DIISI OLEH JAVASCRIPT) -->
   <main id="qr-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4"></main>
 </div>
@@ -115,16 +180,13 @@
 
 <!-- LOGIKA GENERATOR & CETAK QR MEJA -->
 <script>
-  // Ambil elemen input & wadah grid
   const originInput = document.getElementById("base-origin");
   const startInput = document.getElementById("start-table");
   const endInput = document.getElementById("end-table");
   const gridEl = document.getElementById("qr-grid");
 
-  // Isi otomatis domain sesuai URL aktif (lokal atau Vercel)
   originInput.value = window.location.origin;
 
-  // Render kartu QR untuk setiap nomor meja sesuai rentang
   function buildQrCards() {
     const rawOrigin = String(originInput.value || window.location.origin).trim().replace(/\/+$/, "");
     const startNo = Math.max(1, Math.min(30, Number(startInput.value) || 1));
@@ -137,7 +199,6 @@
       const url = rawOrigin + "/meja/" + n;
       const boxId = "qr-box-" + n;
 
-      // Buat elemen kartu meja
       const card = document.createElement("div");
       card.className = "qr-card bg-white rounded-2xl border border-slate-200 p-3.5 flex flex-col items-center text-center gap-2 shadow-xs";
       card.innerHTML =
@@ -147,7 +208,6 @@
 
       gridEl.appendChild(card);
 
-      // Gambar QR code kotak menggunakan qrcodejs
       if (typeof QRCode === "function") {
         new QRCode(document.getElementById(boxId), {
           text: url,
@@ -161,11 +221,66 @@
     }
   }
 
-  // Event tombol Generate & Print
-  document.getElementById("btn-generate-qr").addEventListener("click", buildQrCards);
+  const inviteRoleEl = document.getElementById("staff-invite-role");
+  const inviteTokenEl = document.getElementById("staff-invite-token");
+  const inviteUrlEl = document.getElementById("staff-invite-url");
+  const inviteQrEl = document.getElementById("staff-invite-qr");
+  const btnCopyStaffLink = document.getElementById("btn-copy-staff-link");
+  const btnOpenStaffLink = document.getElementById("btn-open-staff-link");
+
+  function syncStaffInviteLink() {
+    if (!inviteUrlEl) return;
+    const rawOrigin = String(originInput.value || window.location.origin).trim().replace(/\/+$/, "");
+    const role = encodeURIComponent(inviteRoleEl?.value || "kasir");
+    const tokenRaw = String(inviteTokenEl?.value || "MEJAPASS-2026").trim();
+    const token = encodeURIComponent(tokenRaw);
+    const url = token
+      ? `${rawOrigin}/admin/daftar?token=${token}&role=${role}`
+      : `${rawOrigin}/admin/daftar?role=${role}`;
+
+    inviteUrlEl.value = url;
+    if (btnOpenStaffLink) btnOpenStaffLink.href = url;
+
+    if (inviteQrEl && typeof QRCode === "function") {
+      inviteQrEl.innerHTML = "";
+      new QRCode(inviteQrEl, {
+        text: url,
+        width: 108,
+        height: 108,
+        colorDark: "#7a0a0a",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M,
+      });
+    }
+  }
+
+  document.getElementById("btn-generate-qr").addEventListener("click", () => {
+    buildQrCards();
+    syncStaffInviteLink();
+  });
   document.getElementById("btn-print-qr").addEventListener("click", () => window.print());
 
-  // Render awal saat halaman dibuka
+  originInput.addEventListener("input", syncStaffInviteLink);
+  inviteRoleEl?.addEventListener("change", syncStaffInviteLink);
+  inviteTokenEl?.addEventListener("input", syncStaffInviteLink);
+
+  btnCopyStaffLink?.addEventListener("click", async () => {
+    const val = inviteUrlEl?.value || "";
+    if (!val) return;
+    try {
+      await navigator.clipboard.writeText(val);
+      const prev = btnCopyStaffLink.textContent;
+      btnCopyStaffLink.textContent = "Tersalin!";
+      setTimeout(() => { btnCopyStaffLink.textContent = prev; }, 1500);
+    } catch (_) {
+      inviteUrlEl?.select();
+      document.execCommand("copy");
+    }
+  });
+
   buildQrCards();
+  syncStaffInviteLink();
 </script>
 {% endblock %}
+
+

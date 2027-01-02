@@ -19,6 +19,7 @@ VALID_ROLES = {"kasir", "lapangan", "dapur", "kepala_admin", "owner"}
 REGISTERABLE_ROLES = {"kasir", "lapangan", "dapur"}
 GMAIL_PATTERN = re.compile(r"^[a-z0-9._%+-]+@gmail\.com$")
 MAX_TABLE_NUMBER = 30
+DEFAULT_STAFF_INVITE_TOKEN = "MEJAPASS-2026"
 
 _SYSTEM_TABLES_READY = False
 
@@ -61,6 +62,22 @@ def _get_owner_emails() -> set[str]:
 
 def _get_reg_token() -> str:
     return (os.environ.get("ADMIN_REG_TOKEN") or "").strip()
+
+
+def _get_reg_token_with_db_fallback() -> str:
+    env_token = _get_reg_token()
+    if env_token:
+        return env_token
+    db = get_db()
+    try:
+        rows = db.query("SELECT admin_reg_token FROM settings WHERE id = 1 LIMIT 1")
+        if rows and rows[0].get("admin_reg_token"):
+            return str(rows[0]["admin_reg_token"]).strip()
+    except Exception:
+        pass
+    finally:
+        db.close()
+    return DEFAULT_STAFF_INVITE_TOKEN
 
 
 def _send_staff_otp_email(to_email: str, otp_code: str, store_name: str = "MEJAPASS") -> tuple[bool, str]:
@@ -141,6 +158,7 @@ def _load_store_settings(db) -> dict:
             settings[key] = row["setting_value"]
     return settings
 
+
 def _resolve_effective_role(email: str, db_role: str) -> str:
     role = (db_role or "kasir").strip().lower()
     if role not in VALID_ROLES:
@@ -218,7 +236,47 @@ def meja_page(table_no):
 @pages_bp.route("/admin/qr-meja")
 @login_required(["kasir", "kepala_admin", "owner"])
 def admin_qr_meja_page():
-    return render_template("admin/qr_meja.html", staff=session["staff"])
+    staff_info = session["staff"]
+    role = (staff_info.get("role") or "").strip().lower()
+    invite_token = _get_reg_token_with_db_fallback() if role in PRIVILEGED_ROLES else ""
+    return render_template(
+        "admin/qr_meja.html",
+        staff=staff_info,
+        staff_invite_token=invite_token,
+    )
+
+
+@pages_bp.route("/admin/daftar", methods=["GET"])
+def admin_staff_invite_page():
+    requested_role = (request.values.get("role") or "kasir").strip().lower()
+    if requested_role not in REGISTERABLE_ROLES:
+        requested_role = "kasir"
+
+    provided_token = (request.values.get("token") or "").strip()
+    expected_token = _get_reg_token_with_db_fallback()
+
+    if (
+        not expected_token
+        or not provided_token
+        or not secrets.compare_digest(provided_token, expected_token)
+    ):
+        return (
+            render_template(
+                "admin_login.html",
+                error="Link undangan staf tidak valid atau sudah kedaluwarsa.",
+                role=requested_role,
+                mode="login",
+                invite_token="",
+            ),
+            403,
+        )
+
+    return render_template(
+        "admin_login.html",
+        role=requested_role,
+        mode="register",
+        invite_token=provided_token,
+    )
 
 
 @pages_bp.route("/admin/login", methods=["GET", "POST"])
@@ -226,7 +284,12 @@ def admin_login_page():
     requested_role = _normalize_role(request.values.get("role"), fallback="kasir")
 
     if request.method == "GET":
-        return render_template("admin_login.html", role=requested_role, mode="login")
+        return render_template(
+            "admin_login.html",
+            role=requested_role,
+            mode="login",
+            invite_token="",
+        )
 
     raw_email = (request.form.get("email") or "").strip().lower()
     email = normalize_gmail(raw_email)
@@ -239,6 +302,7 @@ def admin_login_page():
             email=raw_email,
             role=requested_role,
             mode="login",
+            invite_token="",
         )
 
     if not password:
@@ -248,6 +312,7 @@ def admin_login_page():
             email=email,
             role=requested_role,
             mode="login",
+            invite_token="",
         )
 
     db = get_db()
@@ -267,6 +332,7 @@ def admin_login_page():
             email=email,
             role=requested_role,
             mode="login",
+            invite_token="",
         )
 
     admin = rows[0]
@@ -277,6 +343,7 @@ def admin_login_page():
             email=email,
             role=requested_role,
             mode="login",
+            invite_token="",
         )
 
     effective_role = _resolve_effective_role(email, admin.get("role") or "kasir")
@@ -288,6 +355,7 @@ def admin_login_page():
             email=email,
             role=requested_role,
             mode="login",
+            invite_token="",
         )
 
     session["staff"] = _build_session_staff(admin, effective_role)
@@ -307,7 +375,7 @@ def admin_register_page():
     email = normalize_gmail(raw_email)
     password = request.form.get("password") or ""
     reg_token = (request.form.get("reg_token") or "").strip()
-    expected_token = _get_reg_token()
+    expected_token = _get_reg_token_with_db_fallback()
 
     if not email:
         return render_template(
@@ -316,6 +384,7 @@ def admin_register_page():
             email=raw_email,
             role=requested_role,
             mode="register",
+            invite_token=reg_token,
         )
 
     if len(password) < 6:
@@ -325,15 +394,21 @@ def admin_register_page():
             email=email,
             role=requested_role,
             mode="register",
+            invite_token=reg_token,
         )
 
-    if not expected_token or reg_token != expected_token:
+    if (
+        not expected_token
+        or not reg_token
+        or not secrets.compare_digest(reg_token, expected_token)
+    ):
         return render_template(
             "admin_login.html",
             error="Token rahasia kedai tidak valid.",
             email=email,
             role=requested_role,
             mode="register",
+            invite_token="",
         )
 
     role = "owner" if email in _get_owner_emails() else requested_role
@@ -349,6 +424,7 @@ def admin_register_page():
                 email=email,
                 role=requested_role,
                 mode="login",
+                invite_token="",
             )
 
         display_name = email.split("@")[0].replace(".", " ").replace("_", " ").title()
@@ -373,7 +449,12 @@ def admin_forgot_password():
     requested_role = _normalize_role(request.values.get("role"), fallback="kasir")
 
     if request.method == "GET":
-        return render_template("admin_login.html", role=requested_role, mode="forgot")
+        return render_template(
+            "admin_login.html",
+            role=requested_role,
+            mode="forgot",
+            invite_token="",
+        )
 
     raw_email = (request.form.get("email") or "").strip().lower()
     email = normalize_gmail(raw_email)
@@ -384,6 +465,7 @@ def admin_forgot_password():
             email=raw_email,
             role=requested_role,
             mode="forgot",
+            invite_token="",
         )
 
     db = get_db()
@@ -401,6 +483,7 @@ def admin_forgot_password():
             email=email,
             role=requested_role,
             mode="forgot",
+            invite_token="",
         )
 
     otp_code = f"{secrets.randbelow(1_000_000):06d}"
@@ -421,10 +504,17 @@ def admin_forgot_password():
             email=email,
             role=requested_role,
             mode="forgot",
+            invite_token="",
         )
 
     flash("Kode OTP 6 digit telah dikirim ke Gmail Anda.", "success")
-    return render_template("admin_login.html", email=email, role=requested_role, mode="reset")
+    return render_template(
+        "admin_login.html",
+        email=email,
+        role=requested_role,
+        mode="reset",
+        invite_token="",
+    )
 
 
 @pages_bp.route("/admin/reset-password", methods=["POST"])
@@ -443,6 +533,7 @@ def admin_reset_password():
             error="Sesi reset kata sandi tidak ditemukan atau sudah berakhir. Minta kode OTP baru.",
             role=requested_role,
             mode="forgot",
+            invite_token="",
         )
 
     email = payload["email"]
@@ -455,6 +546,7 @@ def admin_reset_password():
             email=email,
             role=requested_role,
             mode="forgot",
+            invite_token="",
         )
 
     if payload["attempts"] >= 5:
@@ -465,9 +557,10 @@ def admin_reset_password():
             email=email,
             role=requested_role,
             mode="forgot",
+            invite_token="",
         )
 
-    if otp_input != payload["otp"]:
+    if not secrets.compare_digest(otp_input, payload["otp"]):
         payload["attempts"] += 1
         session["reset_staff_pwd"] = payload
         return render_template(
@@ -476,6 +569,7 @@ def admin_reset_password():
             email=email,
             role=requested_role,
             mode="reset",
+            invite_token="",
         )
 
     if len(new_password) < 6:
@@ -485,6 +579,7 @@ def admin_reset_password():
             email=email,
             role=requested_role,
             mode="reset",
+            invite_token="",
         )
 
     db = get_db()
@@ -610,9 +705,16 @@ def admin_pengaturan_page():
                                 )
                                 if not remaining:
                                     db.execute(
-                                        "UPDATE tables SET status = 'empty' WHERE table_number = ?",
+                                        "UPDATE tables SET status = 'empty', updated_at = datetime('now') WHERE table_number = ?",
                                         (tbl_no,),
                                     )
+                                    try:
+                                        db.execute(
+                                            "UPDATE table_sessions SET status = 'closed', closed_at = datetime('now') WHERE table_number = ? AND status = 'open'",
+                                            (tbl_no,),
+                                        )
+                                    except Exception:
+                                        pass
 
                             flash(f"Nota {inv_code} berhasil dihapus permanen dari database.", "success")
 
@@ -645,7 +747,7 @@ def admin_pengaturan_page():
         staff_list=staff_list,
         orders_list=orders_list,
         settings=store_settings,
-        current_token=_get_reg_token(),
+        current_token=_get_reg_token_with_db_fallback(),
     )
 
 
@@ -670,3 +772,4 @@ def parkiran_display_page():
     finally:
         db.close()
     return render_template("parkiran.html", settings=store_settings)
+

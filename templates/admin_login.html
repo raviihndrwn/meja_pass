@@ -307,12 +307,19 @@
             <form id="registerForm" method="POST" action="/admin/register" class="fade-in hidden mt-5 sm:mt-6 space-y-3.5">
               <input type="hidden" id="registerRoleInput" name="role" value="{{ role or 'kasir' }}" />
 
+              {% if invite_token %}
+                <div class="rounded-2xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-900 font-semibold">
+                  Link undangan staf aktif. Token kedai sudah terpasang otomatis.
+                </div>
+              {% endif %}
+
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1.5">Email Staf (@gmail.com)</label>
                 <input
                   type="email"
                   name="email"
                   required
+                  value="{{ email or '' }}"
                   placeholder="masukkan email wajib @gmail.com"
                   class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-[15px] sm:text-sm text-slate-900 placeholder-slate-400 transition focus:border-[#7a0a0a] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a0a0a]/15 min-h-[44px]"
                 />
@@ -344,8 +351,10 @@
                   type="text"
                   name="reg_token"
                   required
+                  value="{{ invite_token or '' }}"
+                  {% if invite_token %}readonly{% endif %}
                   placeholder="Masukkan token rahasia"
-                  class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-[15px] sm:text-sm text-slate-900 placeholder-slate-400 transition focus:border-[#7a0a0a] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a0a0a]/15 min-h-[44px]"
+                  class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-[15px] sm:text-sm text-slate-900 placeholder-slate-400 transition focus:border-[#7a0a0a] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a0a0a]/15 min-h-[44px] {% if invite_token %}opacity-80 cursor-not-allowed{% endif %}"
                 />
               </div>
 
@@ -744,3 +753,5 @@
   syncLoginLockUI();
 </script>
 {% endblock %}
+
+
