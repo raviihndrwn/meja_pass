@@ -8,6 +8,10 @@
   let isSubmittingMenu = false;
   let isSavingParkiran = false;
   let isMutatingTable = false;
+  let menuSearchTimer = null;
+  let lastMenusFp = "";
+  let lastTablesFp = "";
+  let lastAdImgUrl = "";
 
   state.menuCategory = state.menuCategory || "Semua";
   state.menuSearch = state.menuSearch || "";
@@ -64,10 +68,10 @@
 
   function normalizeTables(raw) {
     const map = new Map();
-    (Array.isArray(raw) ? raw : []).forEach((t) => {
+    for (const t of Array.isArray(raw) ? raw : []) {
       const no = Number(t.table_number ?? t.table_no ?? t.no ?? t.id);
       if (no >= 1 && no <= 30) map.set(no, t);
-    });
+    }
     const out = [];
     for (let i = 1; i <= 30; i++) {
       const existing = map.get(i) || {};
@@ -104,12 +108,14 @@
     }
     const sel = $("mo-menu-item");
     if (!sel) return;
-    sel.innerHTML = (state.menus || [])
-      .map(
-        (m) =>
-          `<option value="${Number(m.id)}">${escapeHtml(m.name)} — ${formatRp(m.price)}</option>`
-      )
-      .join("");
+    const frag = document.createDocumentFragment();
+    for (const m of state.menus || []) {
+      const opt = document.createElement("option");
+      opt.value = String(Number(m.id));
+      opt.textContent = `${m.name} — ${formatRp(m.price)}`;
+      frag.appendChild(opt);
+    }
+    sel.replaceChildren(frag);
   }
 
   // =========================================================================
@@ -140,57 +146,75 @@
     });
   }
 
-  function renderMenusTable() {
+  function renderMenusTable(force = false) {
     renderMenuCategoryButtons();
     const tbody = $("menus-table-body");
     if (!tbody) return;
 
     const filtered = getFilteredMenus();
+    const fp = [
+      state.menuCategory,
+      state.menuSearch,
+      filtered
+        .map(
+          (m) =>
+            `${m.id}:${m.name}:${m.category}:${m.price}:${isMenuAvailable(m) ? 1 : 0}:${
+              m.drive_url || m.image_url || ""
+            }`
+        )
+        .join("|"),
+    ].join("#");
+
+    if (!force && fp === lastMenusFp) return;
+    lastMenusFp = fp;
+
     if (!filtered.length) {
       tbody.innerHTML = `<tr><td colspan="7" class="py-6 px-4 text-center text-slate-400 font-semibold">Belum ada menu yang cocok.</td></tr>`;
       return;
     }
 
-    tbody.innerHTML = filtered
-      .map((m) => {
-        const available = isMenuAvailable(m);
-        const nextAvail = available ? "0" : "1";
-        const displayCat = resolveDisplayCategory(m.category, m.name);
-        const driveLink = m.drive_url || m.image_url || "";
-        return `
-          <tr class="hover:bg-slate-50/80">
-            <td class="py-3 px-4 font-bold text-slate-500">#${escapeHtml(m.id)}</td>
-            <td class="py-3 px-4 font-extrabold text-slate-900">${escapeHtml(m.name)}</td>
-            <td class="py-3 px-4 text-slate-600">${escapeHtml(displayCat)}</td>
-            <td class="py-3 px-4 font-bold text-slate-900">${formatRp(m.price)}</td>
-            <td class="py-3 px-4 max-w-[200px] truncate text-slate-500">${driveLink ? escapeHtml(driveLink) : "-"}</td>
-            <td class="py-3 px-4 text-center">
-              <button
-                type="button"
-                data-toggle-menu-id="${escapeHtml(m.id)}"
-                data-next-available="${nextAvail}"
-                class="btn-press rounded-full px-2.5 py-1 text-[11px] font-extrabold cursor-pointer ${
-                  available ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"
-                }"
-              >
-                ${available ? "Tersedia" : "Habis"}
-              </button>
-            </td>
-            <td class="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
-              <button type="button" data-edit-menu-id="${escapeHtml(m.id)}" class="btn-press rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 px-2.5 py-1 text-[11px] font-extrabold text-slate-800 cursor-pointer">Edit</button>
-              <button type="button" data-delete-menu-id="${escapeHtml(m.id)}" class="btn-press rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 px-2.5 py-1 text-[11px] font-extrabold text-red-700 cursor-pointer">Hapus</button>
-            </td>
-          </tr>`;
-      })
-      .join("");
+    const frag = document.createDocumentFragment();
+    for (const m of filtered) {
+      const available = isMenuAvailable(m);
+      const nextAvail = available ? "0" : "1";
+      const displayCat = resolveDisplayCategory(m.category, m.name);
+      const driveLink = m.drive_url || m.image_url || "";
+
+      const tr = document.createElement("tr");
+      tr.className = "hover:bg-slate-50/80";
+      tr.innerHTML = `
+        <td class="py-3 px-4 font-bold text-slate-500">#${escapeHtml(m.id)}</td>
+        <td class="py-3 px-4 font-extrabold text-slate-900">${escapeHtml(m.name)}</td>
+        <td class="py-3 px-4 text-slate-600">${escapeHtml(displayCat)}</td>
+        <td class="py-3 px-4 font-bold text-slate-900">${formatRp(m.price)}</td>
+        <td class="py-3 px-4 max-w-[200px] truncate text-slate-500">${driveLink ? escapeHtml(driveLink) : "-"}</td>
+        <td class="py-3 px-4 text-center">
+          <button
+            type="button"
+            data-toggle-menu-id="${escapeHtml(m.id)}"
+            data-next-available="${nextAvail}"
+            class="btn-press rounded-full px-2.5 py-1 text-[11px] font-extrabold cursor-pointer ${
+              available ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"
+            }"
+          >
+            ${available ? "Tersedia" : "Habis"}
+          </button>
+        </td>
+        <td class="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
+          <button type="button" data-edit-menu-id="${escapeHtml(m.id)}" class="btn-press rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 px-2.5 py-1 text-[11px] font-extrabold text-slate-800 cursor-pointer">Edit</button>
+          <button type="button" data-delete-menu-id="${escapeHtml(m.id)}" class="btn-press rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 px-2.5 py-1 text-[11px] font-extrabold text-red-700 cursor-pointer">Hapus</button>
+        </td>`;
+      frag.appendChild(tr);
+    }
+    tbody.replaceChildren(frag);
   }
 
   async function loadMenus() {
     try {
-      const data = await apiRequest("/api/menus");
+      const data = await apiRequest("/api/menus", { timeoutMs: 5500 });
       const raw = Array.isArray(data?.menus) ? data.menus : Array.isArray(data) ? data : [];
       state.menus = dedupeMenus(raw.map(normalizeMenuItem));
-      renderMenusTable();
+      renderMenusTable(true);
       syncManualOrderMenuSelect();
       syncMetrics();
     } catch (err) {
@@ -204,14 +228,15 @@
         const cat = btn.getAttribute("data-menu-cat");
         if (MENU_CATEGORIES.includes(cat)) {
           state.menuCategory = cat;
-          renderMenusTable();
+          renderMenusTable(true);
         }
       });
     });
 
     $("menu-search-input")?.addEventListener("input", (e) => {
       state.menuSearch = e.target.value || "";
-      renderMenusTable();
+      clearTimeout(menuSearchTimer);
+      menuSearchTimer = setTimeout(() => renderMenusTable(true), 120);
     });
 
     $("menus-table-body")?.addEventListener("click", async (e) => {
@@ -224,7 +249,7 @@
       state.menus = state.menus.map((m) =>
         String(m.id) === String(id) ? { ...m, is_available: nextAvail ? 1 : 0 } : m
       );
-      renderMenusTable();
+      renderMenusTable(true);
       syncMetrics();
 
       try {
@@ -235,7 +260,7 @@
         showToast(`Stok menu #${id} diperbarui.`, "success");
       } catch (err) {
         state.menus = prevMenus;
-        renderMenusTable();
+        renderMenusTable(true);
         syncMetrics();
         showToast("Gagal ubah stok: " + err.message, "error");
       }
@@ -289,7 +314,7 @@
         state.menuCategory = displayCat;
         if (res?.menu) {
           state.menus = dedupeMenus([normalizeMenuItem(res.menu), ...state.menus]);
-          renderMenusTable();
+          renderMenusTable(true);
           syncManualOrderMenuSelect();
           syncMetrics();
         } else {
@@ -323,32 +348,39 @@
     return "Kosong";
   }
 
-  function renderTablesGrid() {
+  function renderTablesGrid(force = false) {
     const grid = $("tables-grid-container");
     if (!grid) return;
     const tables = normalizeTables(state.tables);
     state.tables = tables;
 
-    grid.innerHTML = tables
-      .map((t) => {
-        const labelNo = String(t.table_number).padStart(2, "0");
-        return `
-          <button
-            type="button"
-            data-table-no="${t.table_number}"
-            class="table-card rounded-2xl border p-3.5 text-left transition hover:-translate-y-0.5 hover:shadow-sm cursor-pointer ${statusBadgeStyle(t.status)}"
-          >
-            <div class="flex items-center justify-between">
-              <span class="text-sm font-black">Meja ${labelNo}</span>
-              <span class="text-[10px] font-extrabold uppercase">${escapeHtml(statusLabel(t.status))}</span>
-            </div>
-            <div class="mt-1.5 text-[11px] font-semibold opacity-85 truncate">
-              ${escapeHtml(t.zone || "Indoor")} &bull; ${escapeHtml(t.capacity)} kursi
-            </div>
-            ${t.note ? `<div class="mt-0.5 text-[10px] truncate opacity-80">${escapeHtml(t.note)}</div>` : ""}
-          </button>`;
-      })
-      .join("");
+    const fp = tables
+      .map((t) => `${t.table_number}:${t.status}:${t.capacity}:${t.zone}:${t.note}`)
+      .join("|");
+    if (!force && fp === lastTablesFp) return;
+    lastTablesFp = fp;
+
+    const frag = document.createDocumentFragment();
+    for (const t of tables) {
+      const labelNo = String(t.table_number).padStart(2, "0");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.dataset.tableNo = String(t.table_number);
+      btn.className = `table-card rounded-2xl border p-3.5 text-left transition hover:-translate-y-0.5 hover:shadow-sm cursor-pointer ${statusBadgeStyle(
+        t.status
+      )}`;
+      btn.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-black">Meja ${labelNo}</span>
+          <span class="text-[10px] font-extrabold uppercase">${escapeHtml(statusLabel(t.status))}</span>
+        </div>
+        <div class="mt-1.5 text-[11px] font-semibold opacity-85 truncate">
+          ${escapeHtml(t.zone || "Indoor")} &bull; ${escapeHtml(t.capacity)} kursi
+        </div>
+        ${t.note ? `<div class="mt-0.5 text-[10px] truncate opacity-80">${escapeHtml(t.note)}</div>` : ""}`;
+      frag.appendChild(btn);
+    }
+    grid.replaceChildren(frag);
   }
 
   function openTableModal(tableNo) {
@@ -382,7 +414,7 @@
     state.tables = prevTables.map((t) =>
       t.table_number === Number(tableNo) ? { ...t, ...payload } : t
     );
-    renderTablesGrid();
+    renderTablesGrid(true);
     syncMetrics();
     renderParkiranPreview();
 
@@ -393,9 +425,12 @@
       });
       showToast(successMsg, "success");
       closeTableModal();
+      if (payload.reset_session || payload.status === "empty") {
+        window.KasirOrdersScan?.refreshOrdersFast?.({ forceRender: true }).catch(() => {});
+      }
     } catch (err) {
       state.tables = prevTables;
-      renderTablesGrid();
+      renderTablesGrid(true);
       syncMetrics();
       renderParkiranPreview();
       showToast("Gagal memperbarui meja: " + err.message, "error");
@@ -406,14 +441,14 @@
 
   async function loadTables() {
     try {
-      const data = await apiRequest("/api/tables");
+      const data = await apiRequest("/api/tables", { timeoutMs: 5500 });
       state.tables = normalizeTables(Array.isArray(data?.tables) ? data.tables : data);
-      renderTablesGrid();
+      renderTablesGrid(true);
       syncMetrics();
       renderParkiranPreview();
     } catch (err) {
       state.tables = normalizeTables([]);
-      renderTablesGrid();
+      renderTablesGrid(true);
       showToast("Gagal memuat status meja: " + err.message, "error");
     }
   }
@@ -563,10 +598,14 @@
       const imgUrl = toDrivePreviewUrl(promo.image_url);
       if (adImg) {
         if (imgUrl) {
-          adImg.onerror = () => adImg.classList.add("hidden");
-          adImg.src = imgUrl;
+          if (imgUrl !== lastAdImgUrl) {
+            lastAdImgUrl = imgUrl;
+            adImg.onerror = () => adImg.classList.add("hidden");
+            adImg.src = imgUrl;
+          }
           adImg.classList.remove("hidden");
         } else {
+          lastAdImgUrl = "";
           adImg.removeAttribute("src");
           adImg.classList.add("hidden");
         }
@@ -578,6 +617,7 @@
         $("preview-pk-ad-sub").textContent = "Pilih promo di panel kiri untuk tampil di parkiran.";
       }
       if (adImg) {
+        lastAdImgUrl = "";
         adImg.removeAttribute("src");
         adImg.classList.add("hidden");
       }
@@ -588,7 +628,7 @@
 
   async function loadParkiranSettings() {
     try {
-      const data = await apiRequest("/api/settings");
+      const data = await apiRequest("/api/settings", { timeoutMs: 5500 });
       const s = data?.settings || data || {};
       state.parkiran = {
         ...state.parkiran,
@@ -700,7 +740,7 @@
     bindTableEvents();
     bindParkiranEvents();
     hydrateParkiranFormFromState();
-    renderMenusTable();
-    renderTablesGrid();
+    renderMenusTable(true);
+    renderTablesGrid(true);
   });
 })();

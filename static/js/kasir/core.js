@@ -3,6 +3,7 @@
   const PARKIRAN_STORAGE_KEY = "mejapass_parkiran_display_v1";
   const CACHE_STORAGE_KEY = "mejapass_kasir_cache_v1";
   const CACHE_TTL_MS = 15000;
+  const DEFAULT_TIMEOUT_MS = 7000;
 
   const Kasir = (window.Kasir = window.Kasir || {});
   const state = (Kasir.state = Object.assign(
@@ -44,7 +45,8 @@
   ));
 
   const $ = (id) => document.getElementById(id);
-  const formatRp = (num) => "Rp " + Number(num || 0).toLocaleString("id-ID");
+  const nfId = new Intl.NumberFormat("id-ID");
+  const formatRp = (num) => "Rp " + nfId.format(Number(num || 0));
 
   const escapeHtml = (str) =>
     String(str ?? "")
@@ -54,26 +56,29 @@
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#39;");
 
-  const uniqBy = (arr, keyFn) => {
-    const seen = new Set();
-    return (Array.isArray(arr) ? arr : []).filter((item) => {
-      const k = keyFn(item);
-      if (seen.has(k)) return false;
-      seen.add(k);
-      return true;
-    });
-  };
-
-  const dedupeMenus = (rawMenus) =>
-    uniqBy(
-      uniqBy(rawMenus, (m) => Number(m?.id)),
-      (m) =>
-        [
-          String(m?.name || "").trim().toLowerCase(),
-          String(m?.category || "").trim().toLowerCase(),
-          Number(m?.price || 0),
-        ].join("|")
-    );
+  function dedupeMenus(rawMenus) {
+    if (!Array.isArray(rawMenus) || rawMenus.length === 0) return [];
+    const byId = new Map();
+    for (const m of rawMenus) {
+      if (!m || typeof m !== "object") continue;
+      const idKey = Number(m.id);
+      if (Number.isFinite(idKey) && idKey > 0) {
+        byId.set(idKey, m);
+      } else {
+        byId.set(`tmp:${Math.random()}`, m);
+      }
+    }
+    const bySig = new Map();
+    for (const m of byId.values()) {
+      const sig = [
+        String(m?.name || "").trim().toLowerCase(),
+        String(m?.category || "").trim().toLowerCase(),
+        Number(m?.price || 0),
+      ].join("|");
+      if (!bySig.has(sig)) bySig.set(sig, m);
+    }
+    return Array.from(bySig.values());
+  }
 
   function showToast(message, type = "info") {
     const container = $("toast-container");
@@ -87,22 +92,37 @@
     el.className = `fade-in pointer-events-auto rounded-2xl border px-4 py-3 text-xs font-bold shadow-xl ${tone[type] || tone.info}`;
     el.textContent = message;
     container.appendChild(el);
-    setTimeout(() => el.remove(), 3200);
+    setTimeout(() => el.remove(), 3000);
   }
 
   async function apiRequest(url, options = {}) {
     const method = String(options.method || "GET").toUpperCase();
-    const res = await fetch(url, {
-      cache: method === "GET" ? "default" : "no-store",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json", ...(options.headers || {}) },
-      ...options,
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || data.error || data.ok === false) {
-      throw new Error(data.error || data.message || `Request gagal (${res.status})`);
+    const timeoutMs = Number(options.timeoutMs || DEFAULT_TIMEOUT_MS);
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+
+    try {
+      const { timeoutMs: _ignored, ...fetchOpts } = options;
+      const res = await fetch(url, {
+        cache: "no-store",
+        credentials: "same-origin",
+        signal: ctrl.signal,
+        headers: { "Content-Type": "application/json", ...(fetchOpts.headers || {}) },
+        ...fetchOpts,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.error || data.ok === false) {
+        throw new Error(data.error || data.message || `Request gagal (${res.status})`);
+      }
+      return data;
+    } catch (err) {
+      if (err?.name === "AbortError") {
+        throw new Error("Koneksi ke server melebihi batas waktu.");
+      }
+      throw err;
+    } finally {
+      clearTimeout(timer);
     }
-    return data;
   }
 
   function readSnapshotCache() {
@@ -145,22 +165,27 @@
     return true;
   }
 
-  function renderAllViews() {
+  function renderPrimaryViews() {
     window.KasirOrdersScan?.renderMetrics?.();
     window.KasirOrdersScan?.renderOrders?.();
+    window.KasirMenusParkiran?.syncManualOrderMenuSelect?.();
+  }
+
+  function renderAllViews(options = {}) {
+    renderPrimaryViews();
+    if (options.onlyPrimary) return;
     window.KasirMenusParkiran?.renderMenusTable?.();
     window.KasirMenusParkiran?.renderTablesGrid?.();
-    window.KasirMenusParkiran?.syncManualOrderMenuSelect?.();
     window.KasirMenusParkiran?.hydrateParkiranFormFromState?.();
     Kasir.syncParkiranPromos?.(state.promos);
   }
 
   function normalizeTablesSafe(raw) {
     const map = new Map();
-    (Array.isArray(raw) ? raw : []).forEach((t) => {
+    for (const t of Array.isArray(raw) ? raw : []) {
       const no = Number(t.table_number ?? t.table_no ?? t.no ?? t.id);
       if (no >= 1 && no <= 30) map.set(no, t);
-    });
+    }
     const out = [];
     for (let i = 1; i <= 30; i++) {
       const ex = map.get(i) || {};
@@ -179,11 +204,49 @@
   let inflightLoad = null;
 
   async function fetchOrdersFromApi() {
-    const data = await apiRequest("/api/orders");
+    const data = await apiRequest("/api/orders", { timeoutMs: 5500 });
     const list = Array.isArray(data) ? data : Array.isArray(data?.orders) ? data.orders : [];
     const norm = window.KasirOrdersScan?.normalizeOrder;
     state.orders = typeof norm === "function" ? list.map(norm) : list;
     return state.orders;
+  }
+
+  async function loadSecondaryDashboardData(silent = false) {
+    const [tablesRes, promosRes, settingsRes] = await Promise.all([
+      apiRequest("/api/tables", { timeoutMs: 6500 }).catch(() => null),
+      apiRequest("/api/admin/promos", { timeoutMs: 6500 }).catch(() => null),
+      apiRequest("/api/settings", { timeoutMs: 6500 }).catch(() => null),
+    ]);
+
+    if (tablesRes !== null) {
+      const rawTables = Array.isArray(tablesRes?.tables)
+        ? tablesRes.tables
+        : Array.isArray(tablesRes)
+        ? tablesRes
+        : [];
+      state.tables = normalizeTablesSafe(rawTables);
+    }
+
+    if (promosRes !== null) {
+      state.promos = Array.isArray(promosRes?.promos) ? promosRes.promos : [];
+    }
+
+    if (settingsRes !== null) {
+      const s = settingsRes?.settings || settingsRes || {};
+      state.settings = { ...state.settings, ...(s.store_name ? { store_name: s.store_name } : {}) };
+      state.parkiran = {
+        ...state.parkiran,
+        gate_color: s.gate_color || state.parkiran.gate_color || "green",
+        welcome_text: s.welcome_text ?? state.parkiran.welcome_text ?? "",
+        parking_status: s.parking_status || state.parkiran.parking_status || "Longgar",
+        parking_slots: Number(s.parking_slots ?? state.parkiran.parking_slots ?? 0),
+        announcement: s.announcement ?? state.parkiran.announcement ?? "",
+        ad_promo_id: s.ad_promo_id ?? state.parkiran.ad_promo_id ?? "",
+      };
+    }
+
+    writeSnapshotCache();
+    if (!silent) renderAllViews({ onlyPrimary: false });
   }
 
   async function loadAllDashboardData(options = {}) {
@@ -191,20 +254,10 @@
     if (inflightLoad) return inflightLoad;
 
     inflightLoad = (async () => {
-      const tasks = [
-        apiRequest("/api/orders").catch(() => null),
-        apiRequest("/api/menus").catch(() => null),
-      ];
-
-      if (includeSecondary) {
-        tasks.push(
-          apiRequest("/api/tables").catch(() => null),
-          apiRequest("/api/admin/promos").catch(() => null),
-          apiRequest("/api/settings").catch(() => null)
-        );
-      }
-
-      const [ordersRes, menusRes, tablesRes, promosRes, settingsRes] = await Promise.all(tasks);
+      const [ordersRes, menusRes] = await Promise.all([
+        apiRequest("/api/orders", { timeoutMs: 5500 }).catch(() => null),
+        apiRequest("/api/menus", { timeoutMs: 5500 }).catch(() => null),
+      ]);
 
       if (ordersRes !== null) {
         const list = Array.isArray(ordersRes)
@@ -225,37 +278,12 @@
         state.menus = dedupeMenus(rawMenus);
       }
 
-      if (includeSecondary) {
-        if (tablesRes !== null) {
-          const rawTables = Array.isArray(tablesRes?.tables)
-            ? tablesRes.tables
-            : Array.isArray(tablesRes)
-            ? tablesRes
-            : [];
-          state.tables = normalizeTablesSafe(rawTables);
-        }
-
-        if (promosRes !== null) {
-          state.promos = Array.isArray(promosRes?.promos) ? promosRes.promos : [];
-        }
-
-        if (settingsRes !== null) {
-          const s = settingsRes?.settings || settingsRes || {};
-          state.settings = { ...state.settings, ...(s.store_name ? { store_name: s.store_name } : {}) };
-          state.parkiran = {
-            ...state.parkiran,
-            gate_color: s.gate_color || state.parkiran.gate_color || "green",
-            welcome_text: s.welcome_text ?? state.parkiran.welcome_text ?? "",
-            parking_status: s.parking_status || state.parkiran.parking_status || "Longgar",
-            parking_slots: Number(s.parking_slots ?? state.parkiran.parking_slots ?? 0),
-            announcement: s.announcement ?? state.parkiran.announcement ?? "",
-            ad_promo_id: s.ad_promo_id ?? state.parkiran.ad_promo_id ?? "",
-          };
-        }
-      }
-
       writeSnapshotCache();
-      if (!silent) renderAllViews();
+      if (!silent) renderAllViews({ onlyPrimary: !includeSecondary });
+
+      if (includeSecondary) {
+        loadSecondaryDashboardData(silent).catch(() => {});
+      }
       return state;
     })().finally(() => {
       inflightLoad = null;
@@ -286,8 +314,10 @@
   document.addEventListener("DOMContentLoaded", () => {
     const cached = readSnapshotCache();
     if (cached && applySnapshotToState(cached)) {
-      renderAllViews();
+      renderAllViews({ onlyPrimary: false });
     }
     loadAllDashboardData({ includeSecondary: true });
   });
 })();
+
+

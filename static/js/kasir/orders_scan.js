@@ -1,12 +1,18 @@
-// [MODUL 2 - ORDERS & SCAN] Antrean pesanan, konfirmasi bayar, nota, order manual, dan auto-scan
+// [MODUL 2 - ORDERS & SCAN] Antrean pesanan, konfirmasi bayar, nota, order manual, dan scan cepat
 (() => {
   const { state, $, formatRp, escapeHtml, dedupeMenus, showToast, apiRequest } = window.KasirCore;
 
+  const POLL_INTERVAL_MS = 6500;
+  const FETCH_TIMEOUT_MS = 7000;
+
   let scanTimer = null;
+  let pollTimer = null;
   let isScanningFrame = false;
+  let isPollingOrders = false;
   let isConfirmingOrder = false;
   let isSubmittingManualOrder = false;
   let eventsBound = false;
+  let lastOrdersFingerprint = "";
 
   function normalizeOrder(raw = {}) {
     const rawStatus = String(raw.payment_status ?? raw.status ?? "").trim().toLowerCase();
@@ -49,6 +55,12 @@
     return normalized;
   }
 
+  function computeOrdersFingerprint(orders) {
+    return orders
+      .map((o) => `${o.id}:${o.payment_status}:${o.kitchen_status}:${o.total_amount}:${(o.items || []).length}`)
+      .join("|");
+  }
+
   function isMenuAvailable(m) {
     return (
       m?.is_available !== false &&
@@ -57,15 +69,36 @@
     );
   }
 
+  function hasOpenModal() {
+    return [
+      "edit-menu-modal",
+      "delete-menu-modal",
+      "receipt-modal",
+      "manual-order-modal",
+      "table-action-modal",
+      "logout-confirm-modal",
+    ].some((id) => {
+      const el = $(id);
+      return el && !el.classList.contains("hidden");
+    });
+  }
+
   function stopWebcam() {
     if (scanTimer) {
       clearInterval(scanTimer);
       scanTimer = null;
     }
     isScanningFrame = false;
-    state.webcamStream?.getTracks().forEach((t) => t.stop());
-    state.webcamStream = null;
-    $("scan-nota-video")?.classList.add("hidden");
+    if (state.webcamStream) {
+      state.webcamStream.getTracks().forEach((t) => t.stop());
+      state.webcamStream = null;
+    }
+    const video = $("scan-nota-video");
+    if (video) {
+      video.pause();
+      video.srcObject = null;
+      video.classList.add("hidden");
+    }
     $("btn-capture-webcam")?.classList.add("hidden");
   }
 
@@ -106,6 +139,7 @@
 
   function renderOrders() {
     const orders = getNormalizedOrders();
+    lastOrdersFingerprint = computeOrdersFingerprint(orders);
     syncOrderFilterButtons();
 
     const listEl = $("orders-list-container");
@@ -133,40 +167,43 @@
       state.selectedOrderId = filtered[0].id;
     }
 
-    listEl.innerHTML = filtered
-      .map((o) => {
-        const isSelected = Number(o.id) === Number(state.selectedOrderId);
-        const isPaid = o.payment_status === "paid";
-        const tblText = o.table_number ? `Meja ${String(o.table_number).padStart(2, "0")}` : "Take Away";
-        return `
-          <div data-order-id="${Number(o.id)}" class="order-row-card rounded-2xl border p-4 transition cursor-pointer ${
-            isSelected
-              ? "border-[#7a0a0a] bg-red-50/30 shadow-xs"
-              : "border-slate-200 bg-white hover:border-slate-300"
-          }">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-black text-slate-900">${escapeHtml(o.invoice_code)}</span>
-                <span class="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-extrabold text-slate-700">${escapeHtml(tblText)}</span>
-                ${o.is_addon ? `<span class="rounded-md bg-amber-200 px-2 py-0.5 text-[10px] font-black text-amber-950">TAMBAHAN</span>` : ""}
-              </div>
-              <span class="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
-                isPaid ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
-              }">
-                ${isPaid ? "LUNAS" : "MENUNGGU BAYAR"}
-              </span>
-            </div>
-            <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div>
-                <span class="font-bold text-slate-800">${escapeHtml(o.customer_name)}</span>
-                <span class="text-slate-400"> &bull; ${escapeHtml((o.payment_method || "").toUpperCase())} &bull; Dapur: <b>${escapeHtml(o.kitchen_status || "queued")}</b></span>
-              </div>
-              <span class="text-sm font-black text-brand-red">${formatRp(o.total_amount)}</span>
-            </div>
-          </div>`;
-      })
-      .join("");
+    const fragment = document.createDocumentFragment();
+    filtered.forEach((o) => {
+      const isSelected = Number(o.id) === Number(state.selectedOrderId);
+      const isPaid = o.payment_status === "paid";
+      const tblText = o.table_number ? `Meja ${String(o.table_number).padStart(2, "0")}` : "Take Away";
 
+      const card = document.createElement("div");
+      card.dataset.orderId = String(o.id);
+      card.className = `order-row-card rounded-2xl border p-4 transition cursor-pointer ${
+        isSelected
+          ? "border-[#7a0a0a] bg-red-50/30 shadow-xs"
+          : "border-slate-200 bg-white hover:border-slate-300"
+      }`;
+      card.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-black text-slate-900">${escapeHtml(o.invoice_code)}</span>
+            <span class="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-extrabold text-slate-700">${escapeHtml(tblText)}</span>
+            ${o.is_addon ? `<span class="rounded-md bg-amber-200 px-2 py-0.5 text-[10px] font-black text-amber-950">TAMBAHAN</span>` : ""}
+          </div>
+          <span class="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
+            isPaid ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
+          }">
+            ${isPaid ? "LUNAS" : "MENUNGGU BAYAR"}
+          </span>
+        </div>
+        <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div>
+            <span class="font-bold text-slate-800">${escapeHtml(o.customer_name)}</span>
+            <span class="text-slate-400"> &bull; ${escapeHtml((o.payment_method || "").toUpperCase())} &bull; Dapur: <b>${escapeHtml(o.kitchen_status || "queued")}</b></span>
+          </div>
+          <span class="text-sm font-black text-brand-red">${formatRp(o.total_amount)}</span>
+        </div>`;
+      fragment.appendChild(card);
+    });
+
+    listEl.replaceChildren(fragment);
     renderOrderDetail(orders.find((o) => Number(o.id) === Number(state.selectedOrderId)) || null);
   }
 
@@ -236,6 +273,49 @@
     panel.querySelector("#btn-detail-open-receipt")?.addEventListener("click", () => openReceiptModal(order.id));
   }
 
+  async function refreshOrdersFast({ forceRender = false } = {}) {
+    if (isPollingOrders || document.hidden || hasOpenModal()) return;
+    isPollingOrders = true;
+    const ctrl = new AbortController();
+    const timeoutId = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
+
+    try {
+      const res = await fetch("/api/orders", {
+        cache: "no-store",
+        credentials: "same-origin",
+        signal: ctrl.signal,
+      });
+      if (!res.ok) return;
+      const data = await res.json().catch(() => ({}));
+      const rawList = Array.isArray(data)
+        ? data
+        : Array.isArray(data?.orders)
+        ? data.orders
+        : Array.isArray(data?.data)
+        ? data.data
+        : [];
+      const normalized = rawList.map(normalizeOrder);
+      const nextFp = computeOrdersFingerprint(normalized);
+      state.orders = normalized;
+
+      if (forceRender || nextFp !== lastOrdersFingerprint) {
+        renderMetrics();
+        renderOrders();
+      }
+    } catch (_) {
+    } finally {
+      clearTimeout(timeoutId);
+      isPollingOrders = false;
+    }
+  }
+
+  function startOrderPolling() {
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(() => {
+      refreshOrdersFast({ forceRender: false });
+    }, POLL_INTERVAL_MS);
+  }
+
   async function confirmOrderPaid(orderId) {
     if (isConfirmingOrder) return;
     isConfirmingOrder = true;
@@ -261,9 +341,7 @@
         body: JSON.stringify({ order_id: Number(orderId) }),
       });
       showToast("Pembayaran dikonfirmasi LUNAS & diteruskan ke dapur.", "success");
-      if (typeof window.loadAllDashboardData === "function") {
-        window.loadAllDashboardData({ includeSecondary: false, silent: false }).catch(() => {});
-      }
+      await refreshOrdersFast({ forceRender: true });
     } catch (err) {
       state.orders = prevOrders;
       renderMetrics();
@@ -319,10 +397,42 @@
       .join("");
   }
 
+  async function inspectScannedTableStatus(tableNo) {
+    const resultBox = $("scan-match-result");
+    try {
+      const data = await apiRequest(`/api/tables/${encodeURIComponent(tableNo)}/active-session`);
+      const isOccupied = Boolean(data?.session && data.session.status === "open");
+      const badge = isOccupied ? "TERISI (SESI AKTIF)" : "KOSONG";
+      const total = Number(data?.grand_total || 0);
+      if (resultBox) {
+        resultBox.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-black text-slate-900">QR Meja ${String(tableNo).padStart(2, "0")} — ${badge}</div>
+              <div class="text-[11px] text-slate-600">${
+                isOccupied
+                  ? `Sesi: <b>${escapeHtml(data.session.session_code)}</b> &bull; Tagihan sesi: <b>${formatRp(total)}</b>`
+                  : "Tidak ada sesi aktif di meja ini."
+              }</div>
+            </div>
+            <span class="rounded-full px-2.5 py-1 text-[10px] font-extrabold ${
+              isOccupied ? "bg-red-100 text-red-800" : "bg-emerald-100 text-emerald-800"
+            }">${badge}</span>
+          </div>`;
+      }
+    } catch (_) {}
+  }
+
   function findMatchingScanOrder() {
     const orders = getNormalizedOrders();
-    const codeInput = ($("scan-order-id")?.value || "").trim().toLowerCase();
-    const tableInput = Number($("scan-table-no")?.value || 0);
+    const rawCode = ($("scan-order-id")?.value || "").trim();
+    const tableMatch = rawCode.match(/\/meja\/(\d{1,2})\b/i);
+    const tableInput = tableMatch ? Number(tableMatch[1]) : Number($("scan-table-no")?.value || 0);
+    if (tableMatch && $("scan-table-no")) {
+      $("scan-table-no").value = String(tableInput);
+    }
+
+    const codeInput = rawCode.toLowerCase();
     const resultBox = $("scan-match-result");
 
     const byExactCode =
@@ -347,8 +457,12 @@
 
     const found = byExactCode || byPartialCode || byTable || null;
     state.matchedScanOrder = found;
-    if (!resultBox) return;
 
+    if (tableMatch && tableInput >= 1 && tableInput <= 30) {
+      inspectScannedTableStatus(tableInput);
+    }
+
+    if (!resultBox) return;
     resultBox.innerHTML = found
       ? `<div class="flex flex-wrap items-center justify-between gap-2"><div><div class="font-black text-slate-900">${escapeHtml(
           found.invoice_code
@@ -359,14 +473,64 @@
         } &bull; Status: <b>${escapeHtml((found.payment_status || "").toUpperCase())}</b></div></div><div class="text-sm font-black text-brand-red">${formatRp(
           found.total_amount
         )}</div></div>`
-      : `<span class="text-red-700 font-bold">Order tidak ditemukan. Periksa kembali ID/Invoice atau Nomor Meja.</span>`;
+      : `<span class="text-red-700 font-bold">Order tidak ditemukan. Periksa kembali ID/Invoice, QR Meja, atau Nomor Meja.</span>`;
+  }
+
+  async function waitForJsQrReady(maxWaitMs = 1500) {
+    if (typeof window.jsQR === "function") return true;
+    const start = Date.now();
+    return new Promise((resolve) => {
+      const iv = setInterval(() => {
+        if (typeof window.jsQR === "function") {
+          clearInterval(iv);
+          resolve(true);
+        } else if (Date.now() - start >= maxWaitMs) {
+          clearInterval(iv);
+          resolve(false);
+        }
+      }, 150);
+    });
+  }
+
+  async function openCameraStream() {
+    if (!window.isSecureContext && !["localhost", "127.0.0.1"].includes(location.hostname)) {
+      throw new Error("Kamera live membutuhkan koneksi HTTPS. Gunakan tombol Pilih / Foto Nota.");
+    }
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error("Browser ini tidak mendukung akses kamera.");
+    }
+
+    const attempts = [
+      { video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+      { video: { facingMode: "user" }, audio: false },
+      { video: true, audio: false },
+    ];
+
+    let lastErr = null;
+    for (const constraints of attempts) {
+      try {
+        return await navigator.mediaDevices.getUserMedia(constraints);
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    throw lastErr || new Error("Izin kamera ditolak atau perangkat tidak tersedia.");
   }
 
   async function startLiveCodeScanner(video) {
     const canvas = $("scan-nota-canvas");
     if (!video || !canvas) return;
+    await waitForJsQrReady();
+
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    const nativeDetector = "BarcodeDetector" in window ? new window.BarcodeDetector() : null;
+    let nativeDetector = null;
+    if ("BarcodeDetector" in window) {
+      try {
+        nativeDetector = new window.BarcodeDetector({ formats: ["qr_code", "code_128", "ean_13"] });
+      } catch (_) {
+        nativeDetector = null;
+      }
+    }
 
     if (scanTimer) clearInterval(scanTimer);
     scanTimer = setInterval(async () => {
@@ -387,7 +551,7 @@
           const codes = await nativeDetector.detect(canvas);
           detectedCode = codes?.[0]?.rawValue || "";
         }
-        if (!detectedCode && window.jsQR) {
+        if (!detectedCode && typeof window.jsQR === "function") {
           const imgData = ctx.getImageData(0, 0, w, h);
           detectedCode = window.jsQR(imgData.data, w, h)?.data || "";
         }
@@ -403,7 +567,7 @@
       } finally {
         isScanningFrame = false;
       }
-    }, 750);
+    }, 550);
   }
 
   function bindOrderAndScanEvents() {
@@ -495,9 +659,7 @@
         e.currentTarget.reset();
         closeManualModal();
         showToast("Order manual kasir berhasil disimpan.", "success");
-        if (typeof window.loadAllDashboardData === "function") {
-          await window.loadAllDashboardData({ includeSecondary: false, silent: false });
-        }
+        await refreshOrdersFast({ forceRender: true });
       } catch (err) {
         showToast(err.message || "Gagal menyimpan order manual.", "error");
       } finally {
@@ -547,22 +709,25 @@
         return;
       }
       const video = $("scan-nota-video");
-      if (!video || !navigator.mediaDevices?.getUserMedia) {
-        return showToast("Kamera tidak didukung di browser ini.", "error");
-      }
+      if (!video) return;
+
+      const btn = $("btn-toggle-webcam");
+      if (btn) btn.disabled = true;
+
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "environment" },
-          audio: false,
-        });
+        const stream = await openCameraStream();
         state.webcamStream = stream;
         video.srcObject = stream;
         video.classList.remove("hidden");
+        await video.play().catch(() => {});
         $("btn-capture-webcam")?.classList.remove("hidden");
         $("scan-nota-empty-box")?.classList.add("hidden");
         startLiveCodeScanner(video);
       } catch (err) {
+        stopWebcam();
         showToast("Gagal membuka kamera: " + err.message, "error");
+      } finally {
+        if (btn) btn.disabled = false;
       }
     });
 
@@ -580,6 +745,16 @@
       $("scan-nota-preview-wrap")?.classList.remove("hidden");
       stopWebcam();
     });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        stopWebcam();
+      } else {
+        refreshOrdersFast({ forceRender: false });
+      }
+    });
+
+    window.addEventListener("beforeunload", stopWebcam);
   }
 
   window.selectOrder = (id) => {
@@ -597,6 +772,7 @@
     findMatchingScanOrder,
     startLiveCodeScanner,
     bindOrderAndScanEvents,
+    refreshOrdersFast,
   };
 
   document.addEventListener("DOMContentLoaded", () => {
@@ -604,5 +780,6 @@
     renderMetrics();
     renderOrders();
     renderManualMenuSelect();
+    startOrderPolling();
   });
 })();
