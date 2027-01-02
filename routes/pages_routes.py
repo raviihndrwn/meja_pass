@@ -21,6 +21,9 @@ GMAIL_PATTERN = re.compile(r"^[a-z0-9._%+-]+@gmail\.com$")
 MAX_TABLE_NUMBER = 30
 DEFAULT_STAFF_INVITE_TOKEN = "MEJAPASS-2026"
 
+MAX_LOGIN_FAILS = 3
+LOGIN_LOCK_SECONDS = 120
+
 _SYSTEM_TABLES_READY = False
 
 ROLE_REDIRECT = {
@@ -179,6 +182,32 @@ def _build_session_staff(admin_row: dict, effective_role: str) -> dict:
     }
 
 
+def _check_login_lock() -> int:
+    guard = session.get("login_fail_guard") or {"count": 0, "until": 0.0}
+    remaining = float(guard.get("until") or 0.0) - time.time()
+    if remaining > 0:
+        return int(remaining) + 1
+    if guard.get("until"):
+        session.pop("login_fail_guard", None)
+    return 0
+
+
+def _record_login_failure() -> int:
+    guard = session.get("login_fail_guard") or {"count": 0, "until": 0.0}
+    count = int(guard.get("count") or 0) + 1
+    if count >= MAX_LOGIN_FAILS:
+        until = time.time() + LOGIN_LOCK_SECONDS
+        session["login_fail_guard"] = {"count": 0, "until": until}
+        return LOGIN_LOCK_SECONDS
+    session["login_fail_guard"] = {"count": count, "until": 0.0}
+    return 0
+
+
+def _clear_auth_transient_state():
+    session.pop("reset_staff_pwd", None)
+    session.pop("login_fail_guard", None)
+
+
 def _render_auth_page(
     *,
     role: str,
@@ -189,12 +218,13 @@ def _render_auth_page(
     email: str = "",
     status_code: int = 200,
 ):
+    is_invite_valid = bool(invite_token and mode == "register")
     ctx = {
         "role": role,
         "mode": mode,
-        "invite_token": invite_token,
-        "invite_mode": bool(invite_token and mode == "register"),
-        "disable_guardian": bool(disable_guardian),
+        "invite_token": invite_token if is_invite_valid else "",
+        "invite_mode": is_invite_valid,
+        "disable_guardian": bool(disable_guardian and is_invite_valid),
         "email": email,
     }
     if error:
@@ -293,7 +323,7 @@ def admin_staff_invite_page():
             role=requested_role,
             mode="login",
             invite_token="",
-            disable_guardian=True,
+            disable_guardian=False,
             status_code=403,
         )
 
@@ -315,6 +345,18 @@ def admin_login_page():
             mode="login",
             invite_token="",
             disable_guardian=False,
+        )
+
+    lock_remaining = _check_login_lock()
+    if lock_remaining > 0:
+        return _render_auth_page(
+            error=f"Terlalu banyak percobaan gagal. Coba lagi dalam {lock_remaining} detik.",
+            email=(request.form.get("email") or "").strip().lower(),
+            role=requested_role,
+            mode="login",
+            invite_token="",
+            disable_guardian=False,
+            status_code=429,
         )
 
     raw_email = (request.form.get("email") or "").strip().lower()
@@ -352,24 +394,38 @@ def admin_login_page():
         db.close()
 
     if not rows:
+        locked_for = _record_login_failure()
+        msg = (
+            f"Terlalu banyak percobaan gagal. Coba lagi dalam {locked_for} detik."
+            if locked_for
+            else "Email staf belum terdaftar. Silakan buat akun staf terlebih dahulu."
+        )
         return _render_auth_page(
-            error="Email staf belum terdaftar. Silakan buat akun staf terlebih dahulu.",
+            error=msg,
             email=email,
             role=requested_role,
             mode="login",
             invite_token="",
             disable_guardian=False,
+            status_code=429 if locked_for else 401,
         )
 
     admin = rows[0]
     if not check_password_hash(admin["password_hash"], password):
+        locked_for = _record_login_failure()
+        msg = (
+            f"Terlalu banyak percobaan gagal. Coba lagi dalam {locked_for} detik."
+            if locked_for
+            else "Password salah. Periksa kembali kata sandi Anda."
+        )
         return _render_auth_page(
-            error="Password salah. Periksa kembali kata sandi Anda.",
+            error=msg,
             email=email,
             role=requested_role,
             mode="login",
             invite_token="",
             disable_guardian=False,
+            status_code=429 if locked_for else 401,
         )
 
     effective_role = _resolve_effective_role(email, admin.get("role") or "kasir")
@@ -382,8 +438,10 @@ def admin_login_page():
             mode="login",
             invite_token="",
             disable_guardian=False,
+            status_code=403,
         )
 
+    _clear_auth_transient_state()
     session["staff"] = _build_session_staff(admin, effective_role)
 
     if effective_role in PRIVILEGED_ROLES:
@@ -403,6 +461,21 @@ def admin_register_page():
     reg_token = (request.form.get("reg_token") or "").strip()
     expected_token = _get_reg_token_with_db_fallback()
 
+    token_valid = bool(
+        expected_token and reg_token and secrets.compare_digest(reg_token, expected_token)
+    )
+
+    if not token_valid:
+        return _render_auth_page(
+            error="Token rahasia kedai tidak valid.",
+            email=email or raw_email,
+            role=requested_role,
+            mode="register",
+            invite_token="",
+            disable_guardian=False,
+            status_code=403,
+        )
+
     if not email:
         return _render_auth_page(
             error="Registrasi ditolak: Email staf wajib menggunakan @gmail.com yang valid.",
@@ -411,6 +484,7 @@ def admin_register_page():
             mode="register",
             invite_token=reg_token,
             disable_guardian=True,
+            status_code=400,
         )
 
     if len(password) < 6:
@@ -421,20 +495,7 @@ def admin_register_page():
             mode="register",
             invite_token=reg_token,
             disable_guardian=True,
-        )
-
-    if (
-        not expected_token
-        or not reg_token
-        or not secrets.compare_digest(reg_token, expected_token)
-    ):
-        return _render_auth_page(
-            error="Token rahasia kedai tidak valid.",
-            email=email,
-            role=requested_role,
-            mode="register",
-            invite_token="",
-            disable_guardian=True,
+            status_code=400,
         )
 
     role = "owner" if email in _get_owner_emails() else requested_role
@@ -451,6 +512,7 @@ def admin_register_page():
                 mode="login",
                 invite_token="",
                 disable_guardian=False,
+                status_code=409,
             )
 
         display_name = email.split("@")[0].replace(".", " ").replace("_", " ").title()
@@ -466,6 +528,7 @@ def admin_register_page():
     finally:
         db.close()
 
+    _clear_auth_transient_state()
     session["staff"] = _build_session_staff(created, role)
     return redirect(ROLE_REDIRECT.get(requested_role, ROLE_REDIRECT.get(role, "/admin")))
 
@@ -618,7 +681,7 @@ def admin_reset_password():
     finally:
         db.close()
 
-    session.pop("reset_staff_pwd", None)
+    _clear_auth_transient_state()
     flash("Kata sandi berhasil diperbarui. Silakan masuk dengan kata sandi baru.", "success")
     return redirect(url_for("pages.admin_login_page", role=requested_role))
 
@@ -626,6 +689,7 @@ def admin_reset_password():
 @pages_bp.route("/admin/logout")
 def admin_logout():
     session.pop("staff", None)
+    _clear_auth_transient_state()
     return redirect(url_for("pages.admin_login_page"))
 
 
