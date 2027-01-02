@@ -236,13 +236,16 @@ def meja_page(table_no):
 @pages_bp.route("/admin/qr-meja")
 @login_required(["kasir", "kepala_admin", "owner"])
 def admin_qr_meja_page():
-    staff_info = session["staff"]
+    staff_info = session.get("staff") or {}
     role = (staff_info.get("role") or "").strip().lower()
-    invite_token = _get_reg_token_with_db_fallback() if role in PRIVILEGED_ROLES else ""
+    is_privileged = role in PRIVILEGED_ROLES
+    invite_token = _get_reg_token_with_db_fallback() if is_privileged else ""
+
     return render_template(
         "admin/qr_meja.html",
         staff=staff_info,
         staff_invite_token=invite_token,
+        can_manage_invite=is_privileged,
     )
 
 
